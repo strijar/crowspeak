@@ -3,11 +3,13 @@
 
 // CrowPanel 800 x 480 geometry and typography. Colors live in Theme.cpp.
 // Static property tables: no initialization routine, heap allocation, or accessors.
+
 namespace Style {
 
 // LVGL 8.3.11 registers flex first in lv_extra_init(). Its exported IDs
 // are zero before lv_init(), so static tables must use the registration
 // constants, not those runtime variables. Checked by the native UI smoke test.
+
 static_assert(LVGL_VERSION_MAJOR == 8 && LVGL_VERSION_MINOR == 3 && LVGL_VERSION_PATCH == 11, "Review flex registration IDs when updating LVGL");
 constexpr int             FlexLayout = 1;
 constexpr lv_style_prop_t FlexFlow = lv_style_prop_t(_LV_STYLE_LAST_BUILT_IN_PROP + 1);
@@ -18,6 +20,7 @@ constexpr lv_style_prop_t FlexGrow = lv_style_prop_t(_LV_STYLE_LAST_BUILT_IN_PRO
 
 // Same constant-table representation as LV_STYLE_CONST_INIT, with the fields
 // in C++ declaration order and mutable handles for LVGL's lv_style_t* API.
+
 #if LV_USE_ASSERT_STYLE
 #define STYLE_HANDLE(name)                                                                                                                                              \
     static lv_style_t name##Style = { LV_STYLE_SENTINEL_VALUE, { .const_props = name##Props }, LV_STYLE_PROP_ANY, 0xFF, sizeof(name##Props) / sizeof(name##Props[0]) }; \

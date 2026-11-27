@@ -19,14 +19,17 @@ class LvTabBar {
     void create(lv_obj_t *parent);
 
     void setActiveTab(int tab, bool notify = true);
+
     int  getActiveTab() const {
         return _activeTab;
     }
+
     void cycleTab(int direction);
 
     void setUnreadCount(int tab, int count);
 
     using TabCallback = void (*)(int tab);
+
     void setTabCallback(TabCallback cb) {
         _tabCb = cb;
     }
@@ -34,14 +37,17 @@ class LvTabBar {
     lv_obj_t *obj() {
         return lv_tabview_get_tab_btns(_view);
     }
+
     lv_obj_t *view() {
         return _view;
     }
+
     lv_obj_t *page(int tab) {
         return _pages[tab];
     }
 
     // Refresh shared tab styles and unread captions without accumulating styles.
+
     void refreshTabs();
 
   private:

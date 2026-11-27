@@ -7,29 +7,39 @@
 #include "hal/Keyboard.h"
 
 // LVGL screen base class
+
 class LvScreen {
   public:
     virtual ~LvScreen() = default;
     virtual void createUI(lv_obj_t *parent) = 0;
     virtual void destroyUI();
+
     virtual void refreshUI() {
     }
+
     virtual void onEnter() {
     }
+
     virtual void onExit() {
     }
+
     // Hiding a retained tab must not tear down its widget tree.
+
     virtual void onHide() {
     }
+
     virtual void onShow() {
         refreshUI();
     }
+
     virtual bool handleKey(const KeyEvent &event) {
         return false;
     }
+
     virtual bool handleLongPress() {
         return false;
     }
+
     virtual const char *title() const = 0;
 
     lv_obj_t *screen() const {
@@ -43,65 +53,82 @@ class LvScreen {
 class UIManager {
   public:
     void begin();
+
     void setVoicePanel(LvVoicePanel *panel) {
         _voicePanel = panel;
     }
+
     void openVoice(const char *peer) {
         if (_voicePanel)
             _voicePanel->start(peer);
     }
+
     void closeVoiceConversation() {
         if (_voicePanel)
             _voicePanel->closeConversation();
     }
+
     handheld::memo::Ui *memoUi() {
         return _voicePanel ? &_voicePanel->model() : nullptr;
     }
+
     void openVoiceMessage(const char *peer, uint32_t counter, bool incoming) {
         if (_voicePanel)
             _voicePanel->startMessage(peer, counter, incoming);
     }
 
     // Screen management
+
     void      setScreen(LvScreen *screen);
     void      registerTab(int tab, LvScreen *screen);
     void      registerTabChild(int tab, LvScreen *screen);
     void      selectTab(int tab);
+
     LvScreen *getScreen() {
         return _currentLvScreen;
     }
 
     // Component access
+
     LvStatusBar &lvStatusBar() {
         return _lvStatusBar;
     }
+
     LvTabBar &lvTabBar() {
         return _lvTabBar;
     }
 
     // Update data (called periodically)
+
     void update();
 
     // Force full redraw
+
     void forceRedraw();
 
     // Handle key event — routes to current screen
+
     bool handleKey(const KeyEvent &event);
     bool handleLongPress();
 
     // Boot mode — hides status bar and tab bar
+
     void setBootMode(bool boot);
+
     bool isBootMode() const {
         return _bootMode;
     }
 
     // LVGL content area parent (between status bar and tab bar)
+
     lv_obj_t *contentParent() {
         return _lvContent;
     }
 
   private:
+
     // LVGL components
+
     LvVoicePanel *_voicePanel = nullptr;
     LvStatusBar   _lvStatusBar;
     LvTabBar      _lvTabBar;

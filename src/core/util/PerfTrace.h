@@ -35,39 +35,37 @@ inline unsigned long elapsedMs(unsigned long startMs) {
 }
 
 inline bool shouldLog(unsigned long durationMs, unsigned long thresholdMs) {
+
 #if RSDECK_PERF_TRACE
     return durationMs >= thresholdMs;
 #else
-    (void)durationMs;
-    (void)thresholdMs;
+    (void) durationMs;
+    (void) thresholdMs;
     return false;
 #endif
+
 }
 
-inline void write(const char* backend, const char* op, const char* path,
-                  size_t bytes, unsigned long startMs, bool ok,
-                  unsigned long thresholdMs = RSDECK_PERF_WRITE_TRACE_MS) {
+inline void write(const char *backend, const char *op, const char *path, size_t bytes, unsigned long startMs, bool ok, unsigned long thresholdMs = RSDECK_PERF_WRITE_TRACE_MS) {
     const unsigned long durationMs = elapsedMs(startMs);
-    if (backend && std::strcmp(backend, "flash") == 0) handheld::recordFlashWrite(durationMs);
+
+    if (backend && std::strcmp(backend, "flash") == 0)
+        handheld::recordFlashWrite(durationMs);
+
 #if RSDECK_PERF_TRACE
     if (!ok || durationMs >= thresholdMs) {
-        Serial.printf("[PERF] WRITE backend=%s op=%s path=%s bytes=%u ok=%s in %lums\n",
-                      backend ? backend : "?",
-                      op ? op : "?",
-                      path ? path : "?",
-                      (unsigned)bytes,
-                      ok ? "yes" : "no",
-                      durationMs);
+        Serial.printf("[PERF] WRITE backend=%s op=%s path=%s bytes=%u ok=%s in %lums\n", backend ? backend : "?", op ? op : "?", path ? path : "?", (unsigned) bytes, ok ? "yes" : "no", durationMs);
     }
 #else
-    (void)backend;
-    (void)op;
-    (void)path;
-    (void)bytes;
-    (void)startMs;
-    (void)ok;
-    (void)thresholdMs;
+    (void) backend;
+    (void) op;
+    (void) path;
+    (void) bytes;
+    (void) startMs;
+    (void) ok;
+    (void) thresholdMs;
 #endif
+
 }
 
-}  // namespace PerfTrace
+} // namespace PerfTrace

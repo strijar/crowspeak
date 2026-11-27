@@ -9,7 +9,9 @@
 // that profile, keeping the theme, role names and widget code unchanged.
 // LVGL 8 does not deduplicate added styles: remove a style before reapplying it
 // to a retained widget. Tone arrays let state updates replace a whole color role.
+
 namespace Style {
+
 enum Tone {
     BG,
     BG_ELEVATED,
@@ -42,6 +44,7 @@ enum Tone {
     WHITE,
     ToneCount
 };
+
 extern lv_style_t *theme;
 extern lv_style_t *textPrimary;
 extern lv_style_t *textSecondary;

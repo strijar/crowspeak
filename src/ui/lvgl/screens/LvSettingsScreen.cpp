@@ -35,8 +35,10 @@ const char *wifiModeLabel(RatWiFiMode mode) {
     switch (mode) {
         case RAT_WIFI_AP:
             return "Hotspot";
+
         case RAT_WIFI_STA:
             return "Client";
+
         case RAT_WIFI_OFF:
         default:
             return "Off";
@@ -44,15 +46,18 @@ const char *wifiModeLabel(RatWiFiMode mode) {
 }
 
 // Values the running device adopts only after a restart.
+
 bool rebootFieldsDiffer(const UserSettings &a, const UserSettings &b) {
     if (a.loraEnabled != b.loraEnabled || a.wifiMode != b.wifiMode || a.wifiSTASelected != b.wifiSTASelected ||
         a.sdStorageEnabled != b.sdStorageEnabled || a.wifiSTANetworks.size() != b.wifiSTANetworks.size())
         return true;
+
     for (size_t i = 0; i < a.wifiSTANetworks.size(); ++i) {
         if (a.wifiSTANetworks[i].ssid != b.wifiSTANetworks[i].ssid ||
             a.wifiSTANetworks[i].password != b.wifiSTANetworks[i].password)
             return true;
     }
+
     return false;
 }
 
@@ -66,22 +71,29 @@ String formatRadioFrequency(uint32_t hz) {
     char          buf[20];
     unsigned long mhz = hz / 1000000;
     unsigned long rem = hz % 1000000;
+
     if (rem == 0) {
         snprintf(buf, sizeof(buf), "%lu MHz", mhz);
     } else {
         char frac[8];
+
         snprintf(frac, sizeof(frac), "%06lu", rem);
+
         int len = 6;
+
         while (len > 0 && frac[len - 1] == '0')
             len--;
+
         frac[len] = '\0';
         snprintf(buf, sizeof(buf), "%lu.%s MHz", mhz, frac);
     }
+
     return String(buf);
 }
 
 String formatEditedValue(const SettingItem &item, int value) {
     String text;
+
     if (item.allowOff && value == 0) {
         text = "OFF";
     } else if (item.type == SettingType::ENUM_CHOICE && !item.enumLabels.empty()) {
@@ -89,21 +101,27 @@ String formatEditedValue(const SettingItem &item, int value) {
     } else {
         text = item.formatter ? item.formatter(value) : String(value);
     }
+
 #if HAS_SCROLLWHEEL
     return String("[ ") + text + " ]";
 #else
     return String("< ") + text + " >";
 #endif
+
 }
 
 String maskedValue(const String &value) {
     if (value.isEmpty())
         return String("");
+
     int    len = constrain((int) value.length(), 4, 12);
     String masked;
+
     masked.reserve(len);
+
     for (int i = 0; i < len; i++)
         masked += '*';
+
     return masked;
 }
 
@@ -119,19 +137,24 @@ void ensureWiFiSlot(UserSettings &s, size_t slot) {
 
 String wifiProfileValue(const UserSettings &s, size_t slot) {
     String label = String(slot + 1);
+
     label += " ";
+
     if (slot < s.wifiSTANetworks.size() && !s.wifiSTANetworks[slot].ssid.isEmpty()) {
         label += s.wifiSTANetworks[slot].ssid;
     } else {
         label += "empty";
     }
+
     return label;
 }
 
 String selectedWiFiSSID(const UserSettings &s) {
     size_t slot = selectedWiFiSlot(s);
+
     if (slot >= s.wifiSTANetworks.size())
         return String("");
+
     return s.wifiSTANetworks[slot].ssid;
 }
 
@@ -139,20 +162,26 @@ bool hasTcpHost(const String &host) {
     for (size_t i = 0; i < host.length(); ++i)
         if (!std::isspace(static_cast<unsigned char>(host[i])))
             return true;
+
     return false;
 }
 
 int customTcpEndpoint(const UserSettings &settings) {
     int retained = -1;
+
     for (size_t i = 0; i < settings.tcpConnections.size(); ++i) {
         const auto &endpoint = settings.tcpConnections[i];
+
         if (!hasTcpHost(endpoint.host) || endpoint.host == RATSPEAK_HUB_HOST)
             continue;
+
         if (endpoint.autoConnect)
             return int(i);
+
         if (retained < 0)
             retained = int(i);
     }
+
     return retained;
 }
 
@@ -160,12 +189,16 @@ int selectedTcpEndpoint(const UserSettings &settings) {
     for (size_t i = 0; i < settings.tcpConnections.size(); ++i)
         if (settings.tcpConnections[i].autoConnect && hasTcpHost(settings.tcpConnections[i].host))
             return int(i);
+
     const int custom = customTcpEndpoint(settings);
+
     if (custom >= 0)
         return custom;
+
     for (size_t i = 0; i < settings.tcpConnections.size(); ++i)
         if (hasTcpHost(settings.tcpConnections[i].host))
             return int(i);
+
     return -1;
 }
 
@@ -183,63 +216,85 @@ void LvSettingsScreen::applyPreset(int presetIdx) {
 bool LvSettingsScreen::isEditable(int idx) const {
     if (idx < 0 || idx >= (int) _items.size())
         return false;
+
     const auto &item = _items[idx];
     auto        t = item.type;
+
     if (t == SettingType::ENUM_CHOICE && item.minVal >= item.maxVal)
         return false;
+
     return t == SettingType::INTEGER || t == SettingType::TOGGLE || t == SettingType::ENUM_CHOICE || t == SettingType::ACTION || t == SettingType::TEXT_INPUT;
 }
 
 void LvSettingsScreen::skipToNextEditable(int dir) {
     int n = _catRangeEnd;
     int start = _selectedIdx;
+
     for (int i = 0; i < (n - _catRangeStart); i++) {
         _selectedIdx += dir;
+
         if (_selectedIdx < _catRangeStart)
             _selectedIdx = _catRangeStart;
+
         if (_selectedIdx >= n)
             _selectedIdx = n - 1;
+
         if (isEditable(_selectedIdx))
             return;
+
         if (_selectedIdx == _catRangeStart && dir < 0)
             return;
+
         if (_selectedIdx == n - 1 && dir > 0)
             return;
     }
+
     _selectedIdx = start;
 }
 
 bool LvSettingsScreen::settingNeedsReboot(const SettingItem &item) const {
     if (!_cfg)
         return false;
+
     const auto &s = _cfg->settings();
+
     if (item.id == SettingId::WiFiMode)
         return s.wifiMode != _rebootSnap.wifiMode;
+
     if (item.id == SettingId::LoRaRadio)
         return loraSettingsChanged();
+
     if (item.id == SettingId::WiFiProfile)
         return s.wifiSTASelected != _rebootSnap.wifiSTASelected;
+
     if (item.id == SettingId::WiFiSsid || item.id == SettingId::WiFiPassword)
         return interfaceSettingsChanged();
+
     if (item.id == SettingId::WiFiScan || item.id == SettingId::WiFiForget)
         return interfaceSettingsChanged();
+
     if (item.id == SettingId::SdMessageStore)
         return storageSettingsChanged();
+
     return false;
 }
 
 bool LvSettingsScreen::categoryNeedsReboot(int catIdx) const {
     if (catIdx < 0 || catIdx >= (int) _categories.size())
         return false;
+
     if (_categories[catIdx].id == SettingsCategoryId::LoRa) {
         return loraSettingsChanged();
     }
+
     if (_categories[catIdx].id == SettingsCategoryId::Network) {
         return interfaceSettingsChanged();
     }
+
     if (_categories[catIdx].id == SettingsCategoryId::Storage) {
         return storageSettingsChanged();
     }
+
     return false;
 }
 
@@ -260,22 +315,29 @@ bool LvSettingsScreen::destructiveAction(const SettingItem &item) const {
 const char *LvSettingsScreen::confirmationTitle() const {
     if (_confirmingInitSD)
         return "ARMED: INITIALIZE SD";
+
     if (_confirmingWipeSD)
         return "ARMED: ERASE SD DATA";
+
     if (_confirmingReset)
         return "ARMED: ERASE DEVICE";
+
     return nullptr;
 }
 
 const char *LvSettingsScreen::confirmationDetail() const {
     if (hasPendingConfirmation())
         return "Release, then hold the armed row to confirm. Tap Back to cancel.";
+
     if (_confirmingInitSD)
         return "Hold " BOARD_CONFIRM_INPUT_NAME ": initialize & restart. Back cancels.";
+
     if (_confirmingWipeSD)
         return "Hold " BOARD_CONFIRM_INPUT_NAME " to erase SD data. Backspace cancels.";
+
     if (_confirmingReset)
         return "Hold " BOARD_CONFIRM_INPUT_NAME " to erase device. Backspace cancels.";
+
     return nullptr;
 }
 
@@ -291,37 +353,46 @@ void LvSettingsScreen::clearConfirmations() {
 
 void LvSettingsScreen::runFormatSD() {
     clearConfirmations();
+
     if (_service)
         _service->lifecycle(handheld::Operation::FormatSD);
 }
 
 void LvSettingsScreen::runWipeSD() {
     clearConfirmations();
+
     if (_service)
         _service->lifecycle(handheld::Operation::WipeSD);
 }
 
 void LvSettingsScreen::runFactoryReset() {
     clearConfirmations();
+
     if (_service)
         _service->lifecycle(handheld::Operation::FactoryReset);
 }
 
 void LvSettingsScreen::startFirmwareCheck() {
     pollFirmwareCheck();
+
     if (!_service || !_service->available()) {
         if (_ui)
             _ui->lvStatusBar().showToast("Device is shutting down", 2000);
+
         return;
     }
+
     if (!_service || !_service->status().wifi) {
         if (_ui)
             _ui->lvStatusBar().showToast("Connect WiFi to check firmware", 2500);
+
         return;
     }
+
     if (firmwareCheckRunning()) {
         if (_ui)
             _ui->lvStatusBar().showToast("Firmware check already running", 1200);
+
         return;
     }
 
@@ -329,6 +400,7 @@ void LvSettingsScreen::startFirmwareCheck() {
     _fwRequestGeneration = _fwViewGeneration;
     _fwCheckState = FirmwareCheckState::RUNNING;
     _fwCheckActive.store(true, std::memory_order_release);
+
     if (xTaskCreatePinnedToCore(
             firmwareCheckTask,
             "fw-check",
@@ -350,12 +422,15 @@ void LvSettingsScreen::startFirmwareCheck() {
 void LvSettingsScreen::pollFirmwareCheck() {
     if (!_fwCheckTask || _fwCheckState.load(std::memory_order_acquire) == FirmwareCheckState::RUNNING)
         return;
+
     // ESP-IDF 4.4.7 deletes a suspended task pinned to the caller's core
     // synchronously, including TLS and stack storage. Keep admission closed
     // until this happens; publication alone does not release a task owner.
+
     if (eTaskGetState(_fwCheckTask) != eSuspended ||
         xTaskGetAffinity(_fwCheckTask) != xPortGetCoreID())
         return;
+
     vTaskDelete(_fwCheckTask);
     _fwCheckTask = nullptr;
     _fwCheckActive.store(false, std::memory_order_release);
@@ -363,6 +438,7 @@ void LvSettingsScreen::pollFirmwareCheck() {
 
 void LvSettingsScreen::firmwareCheckTask(void *arg) {
     auto *self = static_cast<LvSettingsScreen *>(arg);
+
     if (!self) {
         vTaskDelete(nullptr);
         return;
@@ -373,12 +449,14 @@ void LvSettingsScreen::firmwareCheckTask(void *arg) {
 
     // The helper returns before this FreeRTOS task is retired, so its
     // network, JSON and String owners always run their destructors.
+
     const auto checked = handheld::checkFirmwareRelease(
         BOARD_RELEASE_REPO,
         RSDECK_VERSION_STRING,
         version,
         sizeof(version)
     );
+
     if (checked == handheld::ReleaseCheckResult::Available)
         result = FirmwareCheckState::AVAILABLE;
     else if (checked == handheld::ReleaseCheckResult::Current)
@@ -386,8 +464,10 @@ void LvSettingsScreen::firmwareCheckTask(void *arg) {
 
     if (version[0])
         strlcpy(self->_fwCheckVersion, version, sizeof(self->_fwCheckVersion));
+
     self->_fwResultGeneration = self->_fwRequestGeneration;
     self->_fwCheckState.store(result, std::memory_order_release);
+
     for (;;)
         vTaskSuspend(nullptr);
 }
@@ -395,18 +475,23 @@ void LvSettingsScreen::firmwareCheckTask(void *arg) {
 void LvSettingsScreen::buildItems() {
     // Rebuilding after an identity refresh can move
     // every later row. Restore the current category and item by identity.
+
     SettingsCategoryId category = SettingsCategoryId::None;
     SettingId          selected = SettingId::None;
     if (_view == SettingsView::ITEM_LIST || _view == SettingsView::CATEGORY_LIST) {
         auto *focused = lv_group_get_focused(LvInput::group());
+
         for (auto *row : _rowObjs) {
             if (row != focused)
                 continue;
+
             const int index = int(intptr_t(lv_obj_get_user_data(row)));
+
             if (_view == SettingsView::CATEGORY_LIST)
                 _categoryIdx = index;
             else
                 _selectedIdx = index;
+
             break;
         }
     }
@@ -422,22 +507,27 @@ void LvSettingsScreen::buildItems() {
     int   idx = 0;
 
     // LoRa link
+
     int radioStart = idx;
     _items.push_back({ "LoRa Radio", SettingType::TOGGLE, [&s]() { return s.loraEnabled ? 1 : 0; }, [&s](int v) { s.loraEnabled = (v != 0); }, [](int v) { return String(onOff(v != 0)); } });
     _items.back().id = SettingId::LoRaRadio;
     idx++;
     {
         // Explicitly choosing a region restores its default frequency.
+
         SettingItem regionItem;
+
         regionItem.label = "Region Preset";
         regionItem.type = SettingType::ENUM_CHOICE;
         regionItem.getter = [&s]() {
             int region = constrain(s.radioRegion, 0, REGION_COUNT - 1);
+
             return s.loraFrequency == REGION_FREQ[region] ? region : (int) REGION_COUNT;
         };
         regionItem.setter = [&s](int v) {
             if (v < 0 || v >= REGION_COUNT)
                 return; // Keep the displayed Custom value.
+
             s.radioRegion = v;
             s.loraFrequency = REGION_FREQ[v];
         };
@@ -450,6 +540,7 @@ void LvSettingsScreen::buildItems() {
         idx++;
 
         SettingItem presetItem;
+
         presetItem.label = "Link Preset";
         presetItem.type = SettingType::ENUM_CHOICE;
         presetItem.getter = [this]() { int p = detectPreset(); return (p >= 0) ? p : RadioPresets::count; };
@@ -458,14 +549,18 @@ void LvSettingsScreen::buildItems() {
         presetItem.maxVal = RadioPresets::count - 1;
         presetItem.step = 1;
         presetItem.enumLabels = {};
+
         for (int i = 0; i < RadioPresets::count; i++)
             presetItem.enumLabels.push_back(RadioPresets::values[i].name);
+
         presetItem.enumLabels.push_back("Custom");
         _items.push_back(presetItem);
         _items.back().id = SettingId::LinkPreset;
         idx++;
     }
+
     // Custom radio parameters are always available.
+
     _items.push_back({ "Frequency", SettingType::INTEGER, [&s]() { return (int) (s.loraFrequency); }, [&s](int v) { s.loraFrequency = (uint32_t) v; }, [](int v) { return formatRadioFrequency(v); }, LORA_MIN_FREQUENCY, LORA_MAX_FREQUENCY, 125000 });
     _items.back().id = SettingId::Frequency;
     idx++;
@@ -490,11 +585,15 @@ void LvSettingsScreen::buildItems() {
                                if (loraSettingsChanged()) {
                                    return String("Saved - reboot to apply");
                                }
+
                                int   p = detectPreset();
                                auto &s = _cfg->settings();
+
                                if (!s.loraEnabled)
                                    return String("Off");
+
                                String label = (p >= 0) ? String(RadioPresets::values[p].name) : String("Custom");
+
                                label += " ";
                                label += formatRadioFrequency(s.loraFrequency);
                                return label;
@@ -502,6 +601,7 @@ void LvSettingsScreen::buildItems() {
     _categories.back().id = SettingsCategoryId::LoRa;
 
     // Network
+
     int netStart = idx;
     _items.push_back({
         "WiFi Mode",
@@ -509,6 +609,7 @@ void LvSettingsScreen::buildItems() {
         [&s]() { return (int) s.wifiMode; },
         [&s](int v) {
             s.wifiMode = (RatWiFiMode) v;
+
             if (s.wifiMode != RAT_WIFI_OFF)
                 s.wifiRestoreMode = s.wifiMode;
                 },
@@ -525,6 +626,7 @@ void LvSettingsScreen::buildItems() {
     idx++;
     {
         SettingItem scanItem;
+
         scanItem.label = "Scan Networks";
         scanItem.type = SettingType::ACTION;
         scanItem.formatter = [](int) { return String("[Enter]"); };
@@ -538,23 +640,31 @@ void LvSettingsScreen::buildItems() {
     }
     {
         SettingItem ssidItem;
+
         ssidItem.label = "WiFi SSID";
         ssidItem.type = SettingType::TEXT_INPUT;
         ssidItem.textGetter = [&s]() -> const String & {
             static const String empty;
             size_t              slot = selectedWiFiSlot(s);
+
             return slot < s.wifiSTANetworks.size() ? s.wifiSTANetworks[slot].ssid : empty;
         };
         ssidItem.textSetter = [&s](const String &v) {
             size_t slot = selectedWiFiSlot(s);
+
             ensureWiFiSlot(s, slot);
+
             if (slot >= s.wifiSTANetworks.size())
                 return false;
+
             const bool changed = s.wifiSTANetworks[slot].ssid != v;
+
             if (!UserConfig::trySetString(s.wifiSTANetworks[slot].ssid, v.c_str(), v.length()))
                 return false;
+
             if (changed || v.isEmpty())
                 s.wifiSTANetworks[slot].password = "";
+
             return true;
         };
         ssidItem.maxTextLen = 32;
@@ -564,18 +674,23 @@ void LvSettingsScreen::buildItems() {
     }
     {
         SettingItem passItem;
+
         passItem.label = "WiFi Password";
         passItem.type = SettingType::TEXT_INPUT;
         passItem.textGetter = [&s]() -> const String & {
             static const String empty;
             size_t              slot = selectedWiFiSlot(s);
+
             return slot < s.wifiSTANetworks.size() ? s.wifiSTANetworks[slot].password : empty;
         };
         passItem.textSetter = [&s](const String &v) {
             size_t slot = selectedWiFiSlot(s);
+
             ensureWiFiSlot(s, slot);
+
             if (slot >= s.wifiSTANetworks.size())
                 return false;
+
             return UserConfig::trySetString(s.wifiSTANetworks[slot].password, v.c_str(), v.length());
         };
         passItem.maxTextLen = 64;
@@ -585,19 +700,24 @@ void LvSettingsScreen::buildItems() {
     }
     {
         SettingItem forgetItem;
+
         forgetItem.label = "Forget Network";
         forgetItem.type = SettingType::ACTION;
         forgetItem.formatter = [&s](int) {
             String ssid = selectedWiFiSSID(s);
+
             return ssid.isEmpty() ? String("Empty") : String("[Enter]");
         };
         forgetItem.action = [this, &s]() {
             size_t slot = selectedWiFiSlot(s);
+
             if (slot >= s.wifiSTANetworks.size() || s.wifiSTANetworks[slot].ssid.isEmpty()) {
                 if (_ui)
                     _ui->lvStatusBar().showToast("WiFi profile already empty", 1200);
+
                 return;
             }
+
             s.wifiSTANetworks[slot].ssid = "";
             s.wifiSTANetworks[slot].password = "";
             applyAndSave();
@@ -611,12 +731,15 @@ void LvSettingsScreen::buildItems() {
     idx++;
     {
         SettingItem tcpPreset;
+
         tcpPreset.label = "TCP Server";
         tcpPreset.type = SettingType::ENUM_CHOICE;
         tcpPreset.getter = [&s]() {
             const int target = selectedTcpEndpoint(s);
+
             if (target < 0 || !s.tcpConnections[target].autoConnect)
                 return 0;
+
             return s.tcpConnections[target].host == RATSPEAK_HUB_HOST ? 1 : 2;
         };
         tcpPreset.setter = [&s](int v) {
@@ -625,20 +748,28 @@ void LvSettingsScreen::buildItems() {
                     ep.autoConnect = false;
             } else if (v == 1) {
                 TCPEndpoint ep;
+
                 if (!UserConfig::trySetString(ep.host, RATSPEAK_HUB_HOST, sizeof(RATSPEAK_HUB_HOST) - 1))
                     throw std::bad_alloc();
+
                 ep.port = TCP_DEFAULT_PORT;
                 ep.autoConnect = true;
+
                 std::vector<TCPEndpoint> prepared;
+
                 prepared.push_back(std::move(ep));
                 s.tcpConnections.swap(prepared);
             } else if (v == 2) {
                 const int target = customTcpEndpoint(s);
+
                 if (target < 0)
                     return; // The editor asks for Host before any save.
+
                 s.tcpConnections[target].autoConnect = true;
+
                 // Make the explicit choice the first active endpoint. Move only;
                 // keep all unrelated endpoints, ports and enabled flags intact.
+
                 std::rotate(s.tcpConnections.begin(), s.tcpConnections.begin() + target, s.tcpConnections.begin() + target + 1);
             }
         };
@@ -652,25 +783,34 @@ void LvSettingsScreen::buildItems() {
     }
     {
         SettingItem tcpHost;
+
         tcpHost.label = "Host";
         tcpHost.type = SettingType::TEXT_INPUT;
         tcpHost.textGetter = [&s]() -> const String & {
             static const String empty;
             const int           target = selectedTcpEndpoint(s);
+
             return target < 0 ? empty : s.tcpConnections[target].host;
         };
         tcpHost.textSetter = [&s](const String &v) {
             if (!hasTcpHost(v))
                 return false;
+
             String host;
+
             if (!UserConfig::trySetString(host, v.c_str(), v.length()))
                 return false;
+
             host.trim();
+
             const int target = selectedTcpEndpoint(s);
+
             if (target < 0) {
                 if (s.tcpConnections.size() >= MAX_TCP_CONNECTIONS)
                     return false;
+
                 TCPEndpoint endpoint;
+
                 endpoint.host = std::move(host);
                 endpoint.port = TCP_DEFAULT_PORT;
                 endpoint.autoConnect = true;
@@ -679,6 +819,7 @@ void LvSettingsScreen::buildItems() {
                 s.tcpConnections[target].host = std::move(host);
                 s.tcpConnections[target].autoConnect = true;
             }
+
             return true;
         };
         tcpHost.maxTextLen = 40;
@@ -688,7 +829,9 @@ void LvSettingsScreen::buildItems() {
     }
     _items.push_back({ "Port", SettingType::INTEGER, [&s]() { const int target = selectedTcpEndpoint(s); return target < 0 ? TCP_DEFAULT_PORT : int(s.tcpConnections[target].port); }, [&s](int v) {
             const int target = selectedTcpEndpoint(s);
+
             if (target < 0 || v < 1 || v > 65535) return;
+
             s.tcpConnections[target].port = uint16_t(v);
             s.tcpConnections[target].autoConnect = true; }, [](int v) { return String(v); }, 1, 65535, 1 });
     _items.back().id = SettingId::TcpPort;
@@ -696,29 +839,38 @@ void LvSettingsScreen::buildItems() {
     _categories.push_back({ "Wi-Fi & TCP", netStart, idx - netStart, [this, &s]() {
                                if (interfaceSettingsChanged())
                                    return String("Saved - reboot to apply");
+
                                String summary = wifiModeLabel(s.wifiMode);
+
                                if (s.wifiMode == RAT_WIFI_STA) {
                                    String ssid = selectedWiFiSSID(s);
+
                                    summary += ": ";
                                    summary += ssid.isEmpty() ? String("No profile") : ssid;
                                }
+
                                if (!s.tcpConnections.empty())
                                    summary += " + TCP";
+
                                if (s.autoIfaceEnabled)
                                    summary += " + LAN";
+
                                return summary;
                            } });
     _categories.back().id = SettingsCategoryId::Network;
 
     buildPropagationItems(idx);
+
 #if HAS_AUDIO
     buildVoiceItems(idx);
 #endif
 
     // Identity
+
     int devStart = idx;
     {
         SettingItem nameItem;
+
         nameItem.label = "Display Name";
         nameItem.type = SettingType::TEXT_INPUT;
         nameItem.textGetter = [&s]() -> const String & { return s.displayName; };
@@ -735,6 +887,7 @@ void LvSettingsScreen::buildItems() {
     idx++;
     {
         SettingItem showQrItem;
+
         showQrItem.label = "Show QR Code";
         showQrItem.type = SettingType::ACTION;
         showQrItem.formatter = [](int) { return String("[Enter]"); };
@@ -754,6 +907,7 @@ void LvSettingsScreen::buildItems() {
     idx++;
     {
         SettingItem announceItem;
+
         announceItem.label = "Send Announce";
         announceItem.type = SettingType::ACTION;
         announceItem.formatter = [](int) { return String("[Enter]"); };
@@ -767,35 +921,44 @@ void LvSettingsScreen::buildItems() {
     }
     if (_service && !_service->identities().empty()) {
         SettingItem idSwitch;
+
         idSwitch.label = "Identity Slot";
         idSwitch.type = SettingType::ENUM_CHOICE;
         idSwitch.getter = [this]() { return _service->activeIdentity(); };
         idSwitch.setter = [this](int v) {
             if (!_service || v < 0 || size_t(v) >= _identityHashes.size() || v == _service->activeIdentity())
                 return;
+
             _service->lifecycle(handheld::Operation::SwitchIdentity, _identityHashes[v]);
         };
         idSwitch.minVal = 0;
         idSwitch.maxVal = int(_service->identities().size()) - 1;
         idSwitch.step = 1;
         _identityHashes.clear();
+
         for (int i = 0; i < int(_service->identities().size()); i++) {
             const auto &slot = _service->identities()[i];
+
             _identityHashes.push_back(slot.hash);
+
             static char labelBufs[8][32];
+
             if (!slot.displayName.isEmpty()) {
                 snprintf(labelBufs[i], sizeof(labelBufs[i]), "%s [%.8s]", slot.displayName.c_str(), slot.hash.c_str());
             } else {
                 snprintf(labelBufs[i], sizeof(labelBufs[i]), "%.12s", slot.hash.c_str());
             }
+
             idSwitch.enumLabels.push_back(labelBufs[i]);
         }
+
         _items.push_back(idSwitch);
         _items.back().id = SettingId::IdentitySlot;
         idx++;
     }
     {
         SettingItem newId;
+
         newId.label = "Create Identity";
         newId.type = SettingType::ACTION;
         newId.formatter = [](int) { return String("[Enter]"); };
@@ -809,6 +972,7 @@ void LvSettingsScreen::buildItems() {
     }
     if (_service && _service->status().sd) {
         SettingItem importId;
+
         importId.label = "Import Identity";
         importId.type = SettingType::ACTION;
         importId.formatter = [](int) { return String("[Enter]"); };
@@ -825,11 +989,13 @@ void LvSettingsScreen::buildItems() {
     idx++;
     _categories.push_back({ "Identity", devStart, idx - devStart, [&s]() -> String {
                                String name = s.displayName.isEmpty() ? String("Unnamed device") : s.displayName;
+
                                return name;
                            } });
     _categories.back().id = SettingsCategoryId::Identity;
 
     // Screen & Input
+
     int dispStart = idx;
     _items.push_back({ "Screen Brightness", SettingType::INTEGER, [&s]() { return s.brightness; }, [&s](int v) { s.brightness = v; }, [](int v) { return String(v) + "%"; }, 1, 100, 5 });
     _items.back().id = SettingId::ScreenBrightness;
@@ -837,13 +1003,16 @@ void LvSettingsScreen::buildItems() {
     {
         idx++;
     }
+
     // Off may not precede dim: the edited value stands and its pair follows.
+
     _items.push_back({ "Dim After", SettingType::INTEGER, [&s]() { return s.screenDimTimeout; }, [&s](int v) { s.screenDimTimeout = v; if (s.screenOffTimeout < v) s.screenOffTimeout = v; }, [](int v) { return String(v) + "s"; }, 5, 3600, 5 });
     _items.back().id = SettingId::DimAfter;
     idx++;
     _items.push_back({ "Display Off After", SettingType::INTEGER, [&s]() { return s.screenOffTimeout; }, [&s](int v) { s.screenOffTimeout = v; if (s.screenDimTimeout > v) s.screenDimTimeout = v; }, [](int v) { return String(v) + "s"; }, 10, 7200, 10 });
     _items.back().id = SettingId::DisplayOffAfter;
     idx++;
+
 #if HAS_KEYBOARD
     _items.push_back({
         "Key Backlight",
@@ -868,22 +1037,29 @@ void LvSettingsScreen::buildItems() {
     _items.back().id = SettingId::KeysAutoOff;
     idx++;
 #endif
+
 #if HAS_TRACKBALL || HAS_SCROLLWHEEL
+
     // Same persisted field/JSON key on all boards; label follows the pointer device
+
 #if HAS_SCROLLWHEEL
     _items.push_back({ "Encoder Speed", SettingType::INTEGER,
 #else
     _items.push_back({ "Trackball Speed", SettingType::INTEGER,
 #endif
+
                            [&s]() { return s.trackballSpeed; }, [&s](int v) { s.trackballSpeed = v; },
                            [](int v) { return String(v); }, 1, 5, 1 });
     _items.back().id = SettingId::PointerSpeed;
     idx++;
 #endif
+
     // Input help is reachable with the physical pointer and Enter on boards
     // whose stock translated keyboard does not report Ctrl shortcuts.
+
     {
         SettingItem helpItem;
+
         helpItem.label = "Input Help";
         helpItem.type = SettingType::ACTION;
         helpItem.formatter = [](int) { return String("[Enter]"); };
@@ -894,18 +1070,22 @@ void LvSettingsScreen::buildItems() {
     }
     _categories.push_back({ "Display & Input", dispStart, idx - dispStart, [&s]() -> String {
                                String summary = String("Screen ") + String(s.brightness);
+
 #if HAS_KEYBOARD
                                summary += "% / Keys ";
                                summary += keyboardBacklightLabel(s.keyboardBrightness);
 #else
             summary += "% / Touch";
 #endif
+
                                return summary;
                            } });
     _categories.back().id = SettingsCategoryId::Display;
 
 #if HAS_AUDIO
+
     // Alerts & Audio
+
     int audioStart = idx;
     _items.push_back({ "Audio Alerts", SettingType::TOGGLE, [&s]() { return s.audioEnabled ? 1 : 0; }, [&s](int v) { s.audioEnabled = (v != 0); }, [](int v) { return String(onOff(v != 0)); } });
     _items.back().id = SettingId::AudioAlerts;
@@ -916,15 +1096,20 @@ void LvSettingsScreen::buildItems() {
     _categories.push_back({ "Alerts", audioStart, idx - audioStart, [&s]() -> String {
                                if (!s.audioEnabled)
                                    return String("Muted");
+
                                String summary = String("Volume ") + String(s.audioVolume);
+
                                summary += "%";
                                return summary;
                            } });
     _categories.back().id = SettingsCategoryId::Alerts;
 
 #endif
+
     // Time & Location
+
     int gpsStart = idx;
+
 #if HAS_GPS
     _items.push_back({ "GPS Time Sync", SettingType::TOGGLE, [&s]() { return s.gpsTimeEnabled ? 1 : 0; }, [&s](int v) { s.gpsTimeEnabled = (v != 0); }, [](int v) { return String(onOff(v != 0)); } });
     _items.back().id = SettingId::GpsTimeSync;
@@ -933,8 +1118,10 @@ void LvSettingsScreen::buildItems() {
     _items.back().id = SettingId::GpsLocation;
     idx++;
 #endif
+
     _items.push_back({ "Timezone", SettingType::INTEGER, [&s]() { return (int) s.timezoneIdx; }, [&s](int v) { s.timezoneIdx = (uint8_t)v; s.timezoneSet = true; }, [](int v) {
             if (v >= 0 && v < TIMEZONE_COUNT) return String(TIMEZONE_TABLE[v].label);
+
             return String("Unknown"); }, 0, TIMEZONE_COUNT - 1, 1 });
     _items.back().id = SettingId::Timezone;
     idx++;
@@ -944,13 +1131,16 @@ void LvSettingsScreen::buildItems() {
     _categories.push_back({ "Time & Location", gpsStart, idx - gpsStart, [&s]() {
                                if (s.timezoneIdx < TIMEZONE_COUNT)
                                    return String(TIMEZONE_TABLE[s.timezoneIdx].label);
+
                                return String("Not set");
                            } });
     _categories.back().id = SettingsCategoryId::TimeLocation;
 
     // Both boards choose status-bar presentation. Only ADC-model boards expose
     // discharge calibration; a fuel gauge already supplies its own estimate.
+
     int battStart = idx;
+
     _items.push_back({
         "Battery Display",
         SettingType::ENUM_CHOICE,
@@ -967,7 +1157,9 @@ void LvSettingsScreen::buildItems() {
 
     _items.push_back({ "Estimated Charge", SettingType::READONLY, nullptr, nullptr, [this](int) -> String {
                           // A gauge that is not ready reports a negative charge.
+
                           const int percent = _power ? _power->batteryPercent() : -1;
+
                           return percent < 0 ? String("--") : String(percent) + "%";
                       } });
     _items.back().id = SettingId::EstimatedCharge;
@@ -1000,7 +1192,9 @@ void LvSettingsScreen::buildItems() {
     _items.push_back({ "Voltage", SettingType::READONLY, nullptr, nullptr, [this](int) -> String {
                           if (!_power)
                               return String("--");
+
                           char buf[12];
+
                           snprintf(buf, sizeof(buf), "%.2fV", _power->batteryVoltage());
                           return String(buf);
                       } });
@@ -1008,30 +1202,40 @@ void LvSettingsScreen::buildItems() {
     idx++;
 
 #endif
+
     _categories.push_back({ "Battery", battStart, idx - battStart, [this, &s]() -> String {
                                String    summary = s.batteryDisplay == BATTERY_DISPLAY_PERCENT ? String("Percent") : String("Bar");
                                const int percent = _power ? _power->batteryPercent() : -1;
+
                                if (percent >= 0) {
                                    summary += " / ";
+
                                    char buf[8];
+
                                    snprintf(buf, sizeof(buf), "%d%%", percent);
                                    summary += buf;
                                }
+
                                return summary;
                            } });
     _categories.back().id = SettingsCategoryId::Battery;
 
     // Storage
+
     int sysStart = idx;
+
     _items.push_back({ "Flash", SettingType::READONLY, nullptr, nullptr, [this](int) {
                           if (!_service || !_service->status().flash)
                               return String("Error");
+
                           char buf[24];
+
                           snprintf(buf, sizeof(buf), "%lu/%lu KB", (unsigned long) (_service->status().flashUsed / 1024), (unsigned long) (_service->status().flashTotal / 1024));
                           return String(buf);
                       } });
     _items.back().id = SettingId::Flash;
     idx++;
+
 #if HAS_SD
     _items.push_back({ "SD Card", SettingType::READONLY, nullptr, nullptr, [this](int) { return _service && _service->status().sd ? String("Ready") : String("Not Found"); } });
     _items.back().id = SettingId::SdCard;
@@ -1040,9 +1244,11 @@ void LvSettingsScreen::buildItems() {
     _items.back().id = SettingId::SdMessageStore;
     idx++;
 #endif
+
     _items.push_back({ handheld::ui::storage_history::Label, SettingType::READONLY, nullptr, nullptr, [this](int) {
                           if (!_service)
                               return String("Unknown");
+
                           return String(handheld::ui::storage_history::mode(_service->status().history));
                       } });
     _items.back().id = SettingId::StorageHistory;
@@ -1055,27 +1261,34 @@ void LvSettingsScreen::buildItems() {
     idx++;
     {
         SettingItem initSD;
+
         initSD.label = "Initialize & Restart";
         initSD.type = SettingType::ACTION;
         initSD.formatter = [this](int) {
             if (!_service || !_service->status().sd)
                 return String("No Card");
+
             return _confirmingInitSD ? String("Hold") : String("Arm");
         };
         initSD.action = [this]() {
             if (!_service || !_service->status().sd) {
                 if (_ui)
                     _ui->lvStatusBar().showToast("No SD card!", 1200);
+
                 return;
             }
+
             if (!_confirmingInitSD) {
                 clearConfirmations();
                 _confirmingInitSD = true;
+
                 if (_ui)
                     _ui->lvStatusBar().showToast("Initialize SD armed. Hold to restart", 5000);
+
                 rebuildItemList();
                 return;
             }
+
             if (_ui)
                 _ui->lvStatusBar().showToast("Hold " BOARD_CONFIRM_INPUT_NAME " to initialize SD and restart", 2500);
         };
@@ -1085,27 +1298,34 @@ void LvSettingsScreen::buildItems() {
     }
     {
         SettingItem wipeSD;
+
         wipeSD.label = "Erase " DEVICE_NAME " SD Data";
         wipeSD.type = SettingType::ACTION;
         wipeSD.formatter = [this](int) {
             if (!_service || !_service->status().sd)
                 return String("No Card");
+
             return _confirmingWipeSD ? String("Hold") : String("Arm");
         };
         wipeSD.action = [this]() {
             if (!_service || !_service->status().sd) {
                 if (_ui)
                     _ui->lvStatusBar().showToast("No SD card!", 1200);
+
                 return;
             }
+
             if (!_confirmingWipeSD) {
                 clearConfirmations();
                 _confirmingWipeSD = true;
+
                 if (_ui)
                     _ui->lvStatusBar().showToast("SD erase armed. Hold to confirm", 5000);
+
                 rebuildItemList();
                 return;
             }
+
             if (_ui)
                 _ui->lvStatusBar().showToast("Hold " BOARD_CONFIRM_INPUT_NAME " to erase SD data", 2500);
         };
@@ -1116,15 +1336,21 @@ void LvSettingsScreen::buildItems() {
     _categories.push_back({ "Storage", sysStart, idx - sysStart, [this]() {
                                if (storageSettingsChanged())
                                    return String("Reboot pending");
+
                                return (_service && _service->status().sd) ? String("SD ready") : String("Flash only");
                            } });
     _categories.back().id = SettingsCategoryId::Storage;
+
     // Device
+
     int infoStart = idx;
+
     _items.push_back({ "Firmware", SettingType::READONLY, nullptr, nullptr, [](int) { return String(RSDECK_VERSION_STRING)
+
 #ifdef BOARD_BETA_LABEL
                                                                                              + " / " BOARD_BETA_LABEL
 #endif
+
                                                                                           ; } });
     _items.back().id = SettingId::Firmware;
     idx++;
@@ -1140,9 +1366,11 @@ void LvSettingsScreen::buildItems() {
     _items.push_back({ "LoRa Driver", SettingType::READONLY, nullptr, nullptr, [this](int) {
                           if (_service && _service->status().radio) {
                               char buf[32];
+
                               snprintf(buf, sizeof(buf), "SF%d BW%luk %ddBm", _service->status().sf, (unsigned long) (_service->status().bandwidth / 1000), _service->status().txPower);
                               return String(buf);
                           }
+
                           return String("OFFLINE");
                       } });
     _items.back().id = SettingId::LoRaDriver;
@@ -1155,17 +1383,21 @@ void LvSettingsScreen::buildItems() {
     idx++;
     _items.push_back({ "Uptime", SettingType::READONLY, nullptr, nullptr, [](int) -> String {
                           unsigned long m = millis() / 60000;
+
                           if (m >= 60) {
                               char buf[16];
+
                               snprintf(buf, sizeof(buf), "%luh %lum", m / 60, m % 60);
                               return String(buf);
                           }
+
                           return String(m) + "m";
                       } });
     _items.back().id = SettingId::Uptime;
     idx++;
     {
         SettingItem rebootItem;
+
         rebootItem.label = "Reboot Now";
         rebootItem.type = SettingType::ACTION;
         rebootItem.formatter = [](int) { return String("[Enter]"); };
@@ -1179,6 +1411,7 @@ void LvSettingsScreen::buildItems() {
     }
     {
         SettingItem factoryReset;
+
         factoryReset.label = "Erase Device";
         factoryReset.type = SettingType::ACTION;
         factoryReset.formatter = [this](int) { return _confirmingReset ? String("Hold") : String("Arm"); };
@@ -1186,11 +1419,14 @@ void LvSettingsScreen::buildItems() {
             if (!_confirmingReset) {
                 clearConfirmations();
                 _confirmingReset = true;
+
                 if (_ui)
                     _ui->lvStatusBar().showToast("Device erase armed. Hold to confirm", 5000);
+
                 rebuildItemList();
                 return;
             }
+
             if (_ui)
                 _ui->lvStatusBar().showToast("Hold " BOARD_CONFIRM_INPUT_NAME " to erase device", 2500);
         };
@@ -1201,7 +1437,9 @@ void LvSettingsScreen::buildItems() {
     _categories.push_back({ "Device", infoStart, idx - infoStart, [this]() -> String {
                                if (!_backend || !_backend->isTransportActive())
                                    return String("Transport offline");
+
                                String summary = String("Paths ") + String((int) _backend->pathCount());
+
                                summary += " / Links ";
                                summary += String((int) _backend->linkCount());
                                return summary;
@@ -1214,12 +1452,16 @@ void LvSettingsScreen::buildItems() {
             break;
         }
     }
+
     if (_categoryIdx < 0 || _categoryIdx >= int(_categories.size()))
         _categoryIdx = 0;
+
     const auto &current = _categories[_categoryIdx];
+
     _catRangeStart = current.startIdx;
     _catRangeEnd = current.startIdx + current.count;
     _selectedIdx = _catRangeStart;
+
     for (int i = _catRangeStart; i < _catRangeEnd; ++i) {
         if (_items[i].id == selected) {
             _selectedIdx = i;
@@ -1254,10 +1496,13 @@ void LvSettingsScreen::onEnter() {
     _propChoicePending = false;
     _propCount = 0;
     ++_fwViewGeneration;
+
     // Keep the last complete layout while an unaccepted candidate is being
     // restored; the pending flag retains a rebuild after canonical publication.
+
     if (!_itemsNeedRebuild || _items.empty())
         buildItems();
+
     _rebootNeeded = rebootSettingsChanged();
     _view = SettingsView::CATEGORY_LIST;
     _categoryIdx = 0;
@@ -1276,24 +1521,31 @@ void LvSettingsScreen::onEnter() {
 void LvSettingsScreen::refreshUI() {
     if (!_viewActive)
         return;
+
     if ((!_service || !_service->settingsPending()) && !_editing && !_textEditing && !_freqEditing &&
         (_itemsNeedRebuild || _itemRefreshPending)) {
         if (_itemsNeedRebuild) {
             _rebootNeeded = rebootSettingsChanged();
             buildItems();
         }
+
         _itemsNeedRebuild = _itemRefreshPending = false;
+
         if (_view == SettingsView::ITEM_LIST)
             rebuildItemList();
         else if (_view == SettingsView::CATEGORY_LIST)
             rebuildCategoryList();
     }
+
     pollPropagationUI();
+
     FirmwareCheckState fwState = _fwCheckState.load(std::memory_order_acquire);
+
     if (!firmwareCheckRunning() && fwState != FirmwareCheckState::IDLE && fwState != FirmwareCheckState::RUNNING) {
         if (_ui && _fwResultGeneration == _fwViewGeneration) {
             if (fwState == FirmwareCheckState::AVAILABLE) {
                 char msg[64];
+
                 snprintf(msg, sizeof(msg), "v%s available at ratspeak.org", _fwCheckVersion);
                 _ui->lvStatusBar().showToast(msg, 5000);
             } else if (fwState == FirmwareCheckState::CURRENT) {
@@ -1302,7 +1554,9 @@ void LvSettingsScreen::refreshUI() {
                 _ui->lvStatusBar().showToast("Couldn't fetch firmware", 2000);
             }
         }
+
         _fwCheckState = FirmwareCheckState::IDLE;
+
         if (_view == SettingsView::ITEM_LIST)
             rebuildItemList();
     }
@@ -1311,6 +1565,7 @@ void LvSettingsScreen::refreshUI() {
         _lastIdentityRevision != _service->identityRevision()) {
         _lastIdentityRevision = _service->identityRevision();
         buildItems();
+
         if (_view == SettingsView::CATEGORY_LIST)
             rebuildCategoryList();
         else if (_view == SettingsView::ITEM_LIST)
@@ -1323,18 +1578,23 @@ void LvSettingsScreen::showWifiPicker() {
     _wifiPickerIdx = 0;
     _wifiScanActive = true;
     _wifiScanOutcome = handheld::Outcome::NotReady;
+
     const auto generation = _fwViewGeneration;
     const auto scanGeneration = ++_wifiScanGeneration;
+
     if (!_service || !_service->scan([this, generation, scanGeneration](const handheld::Result &result) {
             if (!_viewActive || generation != _fwViewGeneration || scanGeneration != _wifiScanGeneration ||
                 _view != SettingsView::WIFI_PICKER)
                 return;
+
             _wifiScanActive = false;
             _wifiScanOutcome = result.outcome;
             _wifiResults.clear();
+
             if (result.outcome == handheld::Outcome::Ok) {
                 JsonDocument doc;
                 const auto   error = deserializeJson(doc, _service->scanJson());
+
                 if (error ||
                     !doc.is<JsonArray>() || doc.size() > 15) {
                     _wifiScanOutcome = error == DeserializationError::NoMemory ? handheld::Outcome::NoMemory : handheld::Outcome::Failed;
@@ -1346,15 +1606,19 @@ void LvSettingsScreen::showWifiPicker() {
                             _wifiScanOutcome = handheld::Outcome::Failed;
                             break;
                         }
+
                         WiFiInterface::ScanResult network;
                         const char               *ssid = row["ssid"].as<const char *>();
+
                         if (!UserConfig::trySetString(network.ssid, ssid, strlen(ssid))) {
                             _wifiResults.clear();
                             _wifiScanOutcome = handheld::Outcome::NoMemory;
                             break;
                         }
+
                         network.rssi = row["rssi"].as<int>();
                         network.encrypted = row["encrypted"].as<bool>();
+
                         try {
                             _wifiResults.push_back(std::move(network));
                         } catch (const std::bad_alloc &) {
@@ -1365,12 +1629,14 @@ void LvSettingsScreen::showWifiPicker() {
                     }
                 }
             }
+
             if (_screen && _view == SettingsView::WIFI_PICKER)
                 rebuildWifiList();
         })) {
         _wifiScanActive = false;
         _wifiScanOutcome = handheld::Outcome::Failed;
     }
+
     _view = SettingsView::WIFI_PICKER;
     rebuildWifiList();
 }
@@ -1378,6 +1644,7 @@ void LvSettingsScreen::showWifiPicker() {
 void LvSettingsScreen::rebuildCategoryList() {
     if (!_scrollContainer)
         return;
+
     {
         lv_obj_remove_style(_scrollContainer, Style::listColor, 0);
         lv_obj_add_style(_scrollContainer, Style::listColor, 0);
@@ -1387,7 +1654,9 @@ void LvSettingsScreen::rebuildCategoryList() {
     lv_obj_clean(_scrollContainer);
 
     // Title
+
     lv_obj_t *titleRow = lv_obj_create(_scrollContainer);
+
     lv_obj_add_style(titleRow, Style::sectionTitleRow, 0);
 
     lv_obj_add_style(titleRow, Style::bgElevated, 0);
@@ -1395,7 +1664,9 @@ void LvSettingsScreen::rebuildCategoryList() {
     lv_obj_add_style(titleRow, Style::borderBorder, 0);
 
     lv_obj_clear_flag(titleRow, LV_OBJ_FLAG_SCROLLABLE);
+
     lv_obj_t *titleLbl = lv_label_create(titleRow);
+
     lv_obj_add_style(titleLbl, Style::fontBody, 0);
     lv_obj_add_style(titleLbl, Style::textAccent, 0);
     lv_label_set_text(titleLbl, "SETTINGS");
@@ -1403,6 +1674,7 @@ void LvSettingsScreen::rebuildCategoryList() {
 
     if (_rebootNeeded) {
         lv_obj_t *pendingLbl = lv_label_create(titleRow);
+
         lv_obj_add_style(pendingLbl, Style::fontCaption, 0);
         lv_obj_add_style(pendingLbl, Style::textWarning, 0);
         lv_label_set_text(pendingLbl, "REBOOT PENDING");
@@ -1415,6 +1687,7 @@ void LvSettingsScreen::rebuildCategoryList() {
         bool  pending = categoryNeedsReboot(i);
 
         lv_obj_t *row = lv_obj_create(_scrollContainer);
+
         lv_obj_add_style(row, Style::categoryRow, 0);
 
         lv_obj_add_style(row, Style::listItemColor, 0);
@@ -1424,11 +1697,13 @@ void LvSettingsScreen::rebuildCategoryList() {
         {
             for (auto *tone : Style::bgTones)
                 lv_obj_remove_style(row, tone, 0);
+
             lv_obj_add_style(row, Style::bgTones[selected ? Style::BG_HOVER : Style::BG], 0);
         }
         {
             for (auto *tone : Style::borderTones)
                 lv_obj_remove_style(row, tone, 0);
+
             lv_obj_add_style(row, Style::borderTones[pending ? Style::WARNING_CLR : Style::BORDER], 0);
         }
         {
@@ -1444,24 +1719,33 @@ void LvSettingsScreen::rebuildCategoryList() {
         lv_obj_add_event_cb(row, [](lv_event_t *e) {
             auto* self = (LvSettingsScreen*)lv_event_get_user_data(e);
             int idx = (int)(intptr_t)lv_obj_get_user_data(lv_event_get_target(e));
+
             self->_categoryIdx = idx;
             self->enterCategory(idx); }, LV_EVENT_CLICKED, this);
         lv_obj_add_event_cb(row, [](lv_event_t *e) {
             auto* self = static_cast<LvSettingsScreen*>(lv_event_get_user_data(e));
+
             if (self->_rebuildingList) return;
+
             const int index = int(intptr_t(lv_obj_get_user_data(lv_event_get_target(e))));
+
             if (index < 0 || index >= int(self->_categories.size())) return;
+
             const int previous = self->_categoryIdx;
+
             self->_categoryIdx = index;
             self->updateCategorySelection(previous, index); }, LV_EVENT_FOCUSED, this);
         lv_group_add_obj(LvInput::group(), row);
 
         // Category name
+
         lv_obj_t *nameLbl = lv_label_create(row);
+
         lv_obj_add_style(nameLbl, Style::fontBody, 0);
         {
             for (auto *tone : Style::textTones)
                 lv_obj_remove_style(nameLbl, tone, 0);
+
             lv_obj_add_style(nameLbl, Style::textTones[pending ? Style::WARNING_CLR : Style::TEXT_PRIMARY], 0);
         }
 
@@ -1470,12 +1754,15 @@ void LvSettingsScreen::rebuildCategoryList() {
         lv_label_set_text(nameLbl, cat.name);
 
         // Summary
+
         if (cat.summary) {
             lv_obj_t *sumLbl = lv_label_create(row);
+
             lv_obj_add_style(sumLbl, Style::fontCaption, 0);
             {
                 for (auto *tone : Style::textTones)
                     lv_obj_remove_style(sumLbl, tone, 0);
+
                 lv_obj_add_style(sumLbl, Style::textTones[pending ? Style::WARNING_CLR : Style::TEXT_MUTED], 0);
             }
 
@@ -1485,11 +1772,14 @@ void LvSettingsScreen::rebuildCategoryList() {
         }
 
         // Arrow
+
         lv_obj_t *arrow = lv_label_create(row);
+
         lv_obj_add_style(arrow, Style::fontBody, 0);
         {
             for (auto *tone : Style::textTones)
                 lv_obj_remove_style(arrow, tone, 0);
+
             lv_obj_add_style(arrow, Style::textTones[pending ? Style::WARNING_CLR : (selected ? Style::ACCENT : Style::TEXT_MUTED)], 0);
         }
         lv_label_set_text(arrow, pending ? "!" : ">");
@@ -1499,7 +1789,9 @@ void LvSettingsScreen::rebuildCategoryList() {
     }
 
     _rebuildingList = false;
+
     // Restore focus to current category
+
     if (_categoryIdx >= 0 && _categoryIdx < (int) _rowObjs.size()) {
         LvInput::focusObj(_rowObjs[_categoryIdx]);
         lv_obj_scroll_to_view(_rowObjs[_categoryIdx], LV_ANIM_OFF);
@@ -1509,8 +1801,10 @@ void LvSettingsScreen::rebuildCategoryList() {
 void LvSettingsScreen::rebuildItemList() {
     if (!_scrollContainer)
         return;
+
     // Group removal/registration fires focus events synchronously. Those
     // transient events must not replace the intended selection during rebuild.
+
     _rebuildingList = true;
     {
         lv_obj_remove_style(_scrollContainer, Style::listColor, 0);
@@ -1521,7 +1815,9 @@ void LvSettingsScreen::rebuildItemList() {
     lv_obj_clean(_scrollContainer);
 
     // Category header
+
     lv_obj_t *headerRow = lv_obj_create(_scrollContainer);
+
     lv_obj_add_style(headerRow, Style::sectionTitleRow, 0);
 
     lv_obj_add_style(headerRow, Style::bgElevated, 0);
@@ -1532,15 +1828,19 @@ void LvSettingsScreen::rebuildItemList() {
     lv_obj_add_flag(headerRow, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(headerRow, [](lv_event_t *e) {
         auto* self = (LvSettingsScreen*)lv_event_get_user_data(e);
+
         if (!self->cancelEditing()) self->exitToCategories(); }, LV_EVENT_CLICKED, this);
 
     char headerBuf[48];
+
     if (_editing || _textEditing || _freqEditing) {
         snprintf(headerBuf, sizeof(headerBuf), "< Cancel edit");
     } else {
         snprintf(headerBuf, sizeof(headerBuf), "< %s", _categories[_categoryIdx].name);
     }
+
     lv_obj_t *headerLbl = lv_label_create(headerRow);
+
     lv_obj_add_style(headerLbl, Style::fontBody, 0);
     lv_obj_add_style(headerLbl, Style::textAccent, 0);
 
@@ -1549,8 +1849,10 @@ void LvSettingsScreen::rebuildItemList() {
     lv_label_set_text(headerLbl, headerBuf);
 
     const bool categoryPending = categoryNeedsReboot(_categoryIdx);
+
     if (categoryPending) {
         lv_obj_t *pendingLbl = lv_label_create(headerRow);
+
         lv_obj_add_style(pendingLbl, Style::fontCaption, 0);
         lv_obj_add_style(pendingLbl, Style::textWarning, 0);
         lv_label_set_text(pendingLbl, "REBOOT NEEDED");
@@ -1559,6 +1861,7 @@ void LvSettingsScreen::rebuildItemList() {
 
     if (categoryPending) {
         lv_obj_t *notice = lv_obj_create(_scrollContainer);
+
         lv_obj_add_style(notice, Style::noticeRow, 0);
         lv_obj_add_style(notice, Style::bgSelection, 0);
 
@@ -1567,6 +1870,7 @@ void LvSettingsScreen::rebuildItemList() {
         lv_obj_clear_flag(notice, LV_OBJ_FLAG_SCROLLABLE);
 
         lv_obj_t *noticeLbl = lv_label_create(notice);
+
         lv_obj_add_style(noticeLbl, Style::fontCaption, 0);
         lv_obj_add_style(noticeLbl, Style::textWarning, 0);
 
@@ -1577,9 +1881,11 @@ void LvSettingsScreen::rebuildItemList() {
 
     const char *confirmTitle = confirmationTitle();
     const char *confirmDetail = confirmationDetail();
+
     if (confirmTitle && confirmDetail) {
         uint32_t  confirmColor = _confirmingInitSD ? Style::WARNING_CLR : Style::ERROR_CLR;
         lv_obj_t *confirm = lv_obj_create(_scrollContainer);
+
         lv_obj_add_style(confirm, Style::confirmationRow, 0);
 
         lv_obj_add_style(confirm, Style::bgSurface, 0);
@@ -1587,6 +1893,7 @@ void LvSettingsScreen::rebuildItemList() {
         {
             for (auto *tone : Style::borderTones)
                 lv_obj_remove_style(confirm, tone, 0);
+
             lv_obj_add_style(confirm, Style::borderTones[confirmColor], 0);
         }
 
@@ -1595,10 +1902,12 @@ void LvSettingsScreen::rebuildItemList() {
         lv_obj_clear_flag(confirm, LV_OBJ_FLAG_SCROLLABLE);
 
         lv_obj_t *confirmTitleLbl = lv_label_create(confirm);
+
         lv_obj_add_style(confirmTitleLbl, Style::fontBody, 0);
         {
             for (auto *tone : Style::textTones)
                 lv_obj_remove_style(confirmTitleLbl, tone, 0);
+
             lv_obj_add_style(confirmTitleLbl, Style::textTones[confirmColor], 0);
         }
 
@@ -1607,6 +1916,7 @@ void LvSettingsScreen::rebuildItemList() {
         lv_label_set_text(confirmTitleLbl, confirmTitle);
 
         lv_obj_t *confirmDetailLbl = lv_label_create(confirm);
+
         lv_obj_add_style(confirmDetailLbl, Style::fontCaption, 0);
         lv_obj_add_style(confirmDetailLbl, Style::textPrimary, 0);
 
@@ -1629,6 +1939,7 @@ void LvSettingsScreen::rebuildItemList() {
         uint32_t    armedColor = destructive ? Style::ERROR_CLR : Style::WARNING_CLR;
 
         lv_obj_t *row = lv_obj_create(_scrollContainer);
+
         lv_obj_add_style(row, voiceLimitHint ? Style::settingDetailRow : Style::settingRow, 0);
         lv_obj_add_style(row, Style::listItemColor, 0);
         lv_obj_add_style(row, Style::listItem, 0);
@@ -1637,11 +1948,13 @@ void LvSettingsScreen::rebuildItemList() {
         {
             for (auto *tone : Style::bgTones)
                 lv_obj_remove_style(row, tone, 0);
+
             lv_obj_add_style(row, Style::bgTones[armed ? Style::BG_SURFACE : (selected ? Style::BG_HOVER : Style::BG)], 0);
         }
         {
             for (auto *tone : Style::borderTones)
                 lv_obj_remove_style(row, tone, 0);
+
             lv_obj_add_style(row, Style::borderTones[armed ? armedColor : (rebootPending ? Style::WARNING_CLR : Style::BORDER)], 0);
         }
         {
@@ -1653,66 +1966,89 @@ void LvSettingsScreen::rebuildItemList() {
         lv_obj_add_style(row, Style::noPadding, 0);
         lv_obj_clear_flag(row, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_user_data(row, (void *) (intptr_t) i);
+
         if (editable) {
             lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
             lv_obj_add_event_cb(row, [](lv_event_t *e) {
                 auto* self = (LvSettingsScreen*)lv_event_get_user_data(e);
                 int idx = (int)(intptr_t)lv_obj_get_user_data(lv_event_get_target(e));
+
                 if (self->_editing || self->_textEditing || self->_freqEditing) {
                     self->_editing = false;
                     self->_textEditing = false;
                     self->_freqEditing = false;
                     self->_numericTyping = false;
                 }
+
                 self->_selectedIdx = idx;
+
                 KeyEvent tap = {};
+
                 tap.enter = true;
                 self->handleKey(tap); }, LV_EVENT_SHORT_CLICKED, this);
             lv_obj_add_event_cb(row, [](lv_event_t *e) {
                 auto* self = static_cast<LvSettingsScreen*>(lv_event_get_user_data(e));
                 lv_obj_t* target = lv_event_get_target(e);
                 const int idx = int(intptr_t(lv_obj_get_user_data(target)));
+
                 if (idx < 0 || idx >= int(self->_items.size()) ||
                     !self->armedAction(self->_items[idx])) return;
+
                 self->_selectedIdx = idx;
                 lv_group_focus_obj(target);
                 self->handleLongPress(); }, LV_EVENT_LONG_PRESSED, this);
         }
+
         // Information and one-choice rows are navigable but never activatable.
+
         lv_obj_add_event_cb(row, [](lv_event_t *e) {
             auto* self = static_cast<LvSettingsScreen*>(lv_event_get_user_data(e));
+
             if (self->_rebuildingList) return;
+
             const int index = int(intptr_t(lv_obj_get_user_data(lv_event_get_target(e))));
+
             if (index < self->_catRangeStart || index >= self->_catRangeEnd) return;
+
             const int previous = self->_selectedIdx;
+
             if (index != previous && (self->_editing || self->_textEditing || self->_freqEditing)) {
                 // Pointer focus arrives on press, including drags without a
                 // click. A draft must never migrate to another row's setter.
+
                 self->_editing = self->_textEditing = self->_freqEditing = false;
                 self->_numericTyping = false;
                 self->_editValueLbl = nullptr;
                 self->_itemRefreshPending = true;
             }
+
             self->_selectedIdx = index;
+
             if (self->hasPendingConfirmation() && !self->armedAction(self->_items[index])) {
                 self->clearConfirmations();
                 self->_itemRefreshPending = true;
             }
+
             self->updateItemSelection(previous, index); }, LV_EVENT_FOCUSED, this);
         lv_group_add_obj(LvInput::group(), row);
 
         // Label
+
         lv_obj_t *nameLbl = lv_label_create(row);
+
         lv_obj_add_style(nameLbl, Style::fontBody, 0);
+
         uint32_t nameColor =
             armed ? armedColor : rebootPending                  ? Style::WARNING_CLR
                              : destructive                      ? Style::ERROR_CLR
                              : item.type == SettingType::ACTION ? Style::TEXT_PRIMARY
                              : !editable                        ? Style::TEXT_MUTED
                                                                 : Style::TEXT_SECONDARY;
+
         {
             for (auto *tone : Style::textTones)
                 lv_obj_remove_style(nameLbl, tone, 0);
+
             lv_obj_add_style(nameLbl, Style::textTones[nameColor], 0);
         }
 
@@ -1724,6 +2060,7 @@ void LvSettingsScreen::rebuildItemList() {
                          0);
 
         // Value
+
         String   valStr;
         uint32_t valColor = editable ? Style::PRIMARY : Style::TEXT_MUTED;
 
@@ -1742,24 +2079,33 @@ void LvSettingsScreen::rebuildItemList() {
                     valStr = item.formatter ? item.formatter(0) : "";
                     valColor = Style::TEXT_MUTED;
                     break;
+
                 case SettingType::TEXT_INPUT: {
                     String v = item.textGetter ? item.textGetter() : "";
+
                     valStr = v.isEmpty() ? "(not set)" : (item.id == SettingId::WiFiPassword ? maskedValue(v) : v);
                     valColor = v.isEmpty() ? Style::TEXT_MUTED : Style::PRIMARY;
                     break;
                 }
+
                 case SettingType::ENUM_CHOICE:
+
                     if (!item.enumLabels.empty()) {
                         int vi = item.getter ? constrain(item.getter(), 0, (int) item.enumLabels.size() - 1) : 0;
+
                         valStr = item.enumLabels[vi];
                     }
+
                     break;
+
                 case SettingType::ACTION:
                     valStr = item.formatter ? item.formatter(0) : "";
                     valColor = destructive ? Style::ERROR_CLR : Style::TEXT_MUTED;
                     break;
+
                 default: {
                     int v = item.getter ? item.getter() : 0;
+
                     valStr = item.formatter ? item.formatter(v) : String(v);
                     break;
                 }
@@ -1774,12 +2120,15 @@ void LvSettingsScreen::rebuildItemList() {
 
         if (!valStr.isEmpty()) {
             lv_obj_t *valLbl = lv_label_create(row);
+
             if (item.id == SettingId::WiFiPassword)
                 LvPrivacy::markSensitive(valLbl);
+
             lv_obj_add_style(valLbl, fullValue ? Style::fontCaption : Style::fontBody, 0);
             {
                 for (auto *tone : Style::textTones)
                     lv_obj_remove_style(valLbl, tone, 0);
+
                 lv_obj_add_style(valLbl, Style::textTones[valColor], 0);
             }
             lv_obj_add_style(valLbl, Style::textRight, 0);
@@ -1790,7 +2139,9 @@ void LvSettingsScreen::rebuildItemList() {
                                                                        : radioRules || (_freqEditing && selected) ? Style::settingValueHint
                                                                                                                   : Style::settingValue,
                              0);
+
             // Cache value label for the actively edited item (in-place updates)
+
             if (i == _selectedIdx && (_textEditing || _freqEditing || _editing)) {
                 _editValueLbl = valLbl;
             }
@@ -1798,6 +2149,7 @@ void LvSettingsScreen::rebuildItemList() {
 
         if (voiceLimitHint) {
             lv_obj_t *hint = lv_label_create(row);
+
             lv_obj_add_style(hint, Style::fontCaption, 0);
             lv_obj_add_style(hint, Style::textMuted, 0);
             lv_obj_add_style(hint, Style::settingHint, 0);
@@ -1806,6 +2158,7 @@ void LvSettingsScreen::rebuildItemList() {
 
         if (radioRules) {
             lv_obj_t *hint = lv_label_create(row);
+
             lv_obj_add_style(hint, Style::fontCaption, 0);
             lv_obj_add_style(hint, Style::textMuted, 0);
 
@@ -1816,8 +2169,10 @@ void LvSettingsScreen::rebuildItemList() {
 
         if (_freqEditing && selected) {
             lv_obj_t *hint = lv_label_create(row);
+
             lv_obj_add_style(hint, Style::fontCaption, 0);
             lv_obj_add_style(hint, Style::textMuted, 0);
+
 #if HAS_SCROLLWHEEL
             lv_label_set_text(hint, "A/D: digit   Wheel: tune   Enter: save   Alt+Back: cancel");
 #elif HAS_DPAD
@@ -1825,6 +2180,7 @@ void LvSettingsScreen::rebuildItemList() {
 #else
             lv_label_set_text(hint, "A/D digit  Ball tune  Enter save  Hold click cancels");
 #endif
+
             lv_obj_add_style(hint, Style::settingFootnote, 0);
         }
 
@@ -1832,8 +2188,11 @@ void LvSettingsScreen::rebuildItemList() {
     }
 
     // Restore once after all transient group focus changes have settled.
+
     _rebuildingList = false;
+
     int focusOffset = _selectedIdx - _catRangeStart;
+
     if (focusOffset >= 0 && focusOffset < (int) _rowObjs.size()) {
         LvInput::focusObj(_rowObjs[focusOffset]);
         lv_obj_scroll_to_view(_rowObjs[focusOffset], LV_ANIM_OFF);
@@ -1847,12 +2206,15 @@ void LvSettingsScreen::selectWifiResult(int resultIdx) {
     try {
         auto &net = _wifiResults[resultIdx];
         auto &nets = _cfg->settings().wifiSTANetworks;
+
         while (nets.size() <= _wifiTargetSlot && nets.size() < WIFI_STA_MAX_NETWORKS) {
             nets.push_back({});
         }
+
         if (_wifiTargetSlot >= WIFI_STA_MAX_NETWORKS || _wifiTargetSlot >= nets.size()) {
             if (_ui)
                 _ui->lvStatusBar().showToast("Network slots full", 1500);
+
             return;
         }
 
@@ -1860,18 +2222,23 @@ void LvSettingsScreen::selectWifiResult(int resultIdx) {
             if (i != _wifiTargetSlot && !nets[i].ssid.isEmpty() && nets[i].ssid == net.ssid) {
                 if (_ui)
                     _ui->lvStatusBar().showToast("Already saved", 1200);
+
                 return;
             }
         }
 
         bool sameSSID = nets[_wifiTargetSlot].ssid == net.ssid;
+
         if (!UserConfig::trySetString(nets[_wifiTargetSlot].ssid, net.ssid.c_str(), net.ssid.length())) {
             if (_ui)
                 _ui->lvStatusBar().showToast("Settings memory unavailable; retry", 2000);
+
             return;
         }
+
         if (!sameSSID)
             nets[_wifiTargetSlot].password = "";
+
         _cfg->settings().wifiSTASelected = (uint8_t) _wifiTargetSlot;
         applyAndSave();
     } catch (const std::bad_alloc &) {
@@ -1883,28 +2250,37 @@ void LvSettingsScreen::selectWifiResult(int resultIdx) {
 void LvSettingsScreen::rebuildWifiList() {
     if (!_scrollContainer)
         return;
+
     auto      *focused = lv_group_get_focused(LvInput::group());
     const bool preserveBack = focused && lv_obj_get_parent(focused) == _scrollContainer &&
                               (intptr_t) lv_obj_get_user_data(focused) == -2;
+
     _rowObjs.clear();
     lv_obj_clean(_scrollContainer);
 
     // Header
+
     lv_obj_t *headerRow = lv_obj_create(_scrollContainer);
+
     lv_obj_add_style(headerRow, Style::scanHeader, 0);
 
     lv_obj_add_style(headerRow, Style::borderBorder, 0);
 
     lv_obj_clear_flag(headerRow, LV_OBJ_FLAG_SCROLLABLE);
+
     lv_obj_t *headerLbl = lv_label_create(headerRow);
+
     lv_obj_add_style(headerLbl, Style::fontBody, 0);
     lv_obj_add_style(headerLbl, Style::textAccent, 0);
+
     char header[48];
+
     snprintf(header, sizeof(header), "< Scan for profile %u", (unsigned) (_wifiTargetSlot + 1));
     lv_label_set_text(headerLbl, header);
     lv_obj_add_style(headerLbl, Style::scanTitle, 0);
 
     // Make header tappable to go back
+
     lv_obj_add_flag(headerRow, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_user_data(headerRow, (void *) (intptr_t) -2);
     lv_obj_add_style(headerRow, Style::listItemFocusedColor, LV_STATE_FOCUSED);
@@ -1912,12 +2288,14 @@ void LvSettingsScreen::rebuildWifiList() {
     lv_group_add_obj(LvInput::group(), headerRow);
     lv_obj_add_event_cb(headerRow, [](lv_event_t *e) {
         auto* self = (LvSettingsScreen*)lv_event_get_user_data(e);
+
         self->_wifiScanActive = false;
         self->_view = SettingsView::ITEM_LIST;
         self->rebuildItemList(); }, LV_EVENT_CLICKED, this);
 
     if (_wifiResults.empty() && !_wifiScanActive) {
         lv_obj_t *emptyLbl = lv_label_create(_scrollContainer);
+
         lv_obj_add_style(emptyLbl, Style::fontBody, 0);
         lv_obj_add_style(emptyLbl, Style::textMuted, 0);
         lv_label_set_text(emptyLbl, _wifiScanActive ? "Scanning..." : _wifiScanOutcome == handheld::Outcome::Ok      ? "No networks found"
@@ -1930,6 +2308,7 @@ void LvSettingsScreen::rebuildWifiList() {
         auto &net = _wifiResults[i];
 
         lv_obj_t *row = lv_obj_create(_scrollContainer);
+
         lv_obj_add_style(row, Style::categoryRow, 0);
 
         lv_obj_add_style(row, Style::listItemColor, 0);
@@ -1944,6 +2323,7 @@ void LvSettingsScreen::rebuildWifiList() {
         lv_obj_add_event_cb(row, [](lv_event_t *e) {
             auto* self = (LvSettingsScreen*)lv_event_get_user_data(e);
             int idx = (int)(intptr_t)lv_obj_get_user_data(lv_event_get_target(e));
+
             self->selectWifiResult(idx);
             self->_wifiScanActive = false;
             self->_view = SettingsView::ITEM_LIST;
@@ -1952,18 +2332,26 @@ void LvSettingsScreen::rebuildWifiList() {
         lv_obj_add_event_cb(row, [](lv_event_t *e) { lv_obj_scroll_to_view(lv_event_get_target(e), LV_ANIM_ON); }, LV_EVENT_FOCUSED, nullptr);
 
         // Lock + SSID
+
         char buf[48];
+
         snprintf(buf, sizeof(buf), "%s %s", net.encrypted ? "*" : " ", net.ssid.c_str());
+
         lv_obj_t *lbl = lv_label_create(row);
+
         lv_obj_add_style(lbl, Style::fontBody, 0);
         lv_obj_add_style(lbl, Style::textActiveTabText, 0);
         lv_label_set_text(lbl, buf);
         lv_obj_add_style(lbl, Style::scanTitle, 0);
 
         // Signal
+
         char sigBuf[12];
+
         snprintf(sigBuf, sizeof(sigBuf), "%ddBm", net.rssi);
+
         lv_obj_t *sigLbl = lv_label_create(row);
+
         lv_obj_add_style(sigLbl, Style::fontCaption, 0);
         lv_obj_add_style(sigLbl, Style::textMuted, 0);
         lv_label_set_text(sigLbl, sigBuf);
@@ -1971,8 +2359,10 @@ void LvSettingsScreen::rebuildWifiList() {
 
         _rowObjs.push_back(row);
     }
+
     {
         lv_obj_t *retry = lv_btn_create(_scrollContainer);
+
         lv_obj_add_style(retry, Style::retryRow, 0);
 
         lv_obj_add_style(retry, Style::listItemColor, 0);
@@ -1980,7 +2370,9 @@ void LvSettingsScreen::rebuildWifiList() {
         lv_obj_add_style(retry, Style::listItemFocusedColor, LV_STATE_FOCUSED);
         lv_obj_add_style(retry, Style::listItemFocused, LV_STATE_FOCUSED);
         lv_obj_set_user_data(retry, (void *) (intptr_t) -1);
+
         lv_obj_t *label = lv_label_create(retry);
+
         lv_obj_add_style(label, Style::fontBody, 0);
         lv_obj_add_style(label, Style::textActiveTabText, 0);
         lv_label_set_text(label, _wifiScanActive ? "Scanning..." : "Rescan");
@@ -1988,11 +2380,14 @@ void LvSettingsScreen::rebuildWifiList() {
         lv_group_add_obj(LvInput::group(), retry);
         lv_obj_add_event_cb(retry, [](lv_event_t *e) {
             auto* self = (LvSettingsScreen*)lv_event_get_user_data(e);
+
             if (!self->_wifiScanActive) self->showWifiPicker(); }, LV_EVENT_CLICKED, this);
         lv_obj_add_event_cb(retry, [](lv_event_t *e) { lv_obj_scroll_to_view(lv_event_get_target(e), LV_ANIM_ON); }, LV_EVENT_FOCUSED, nullptr);
+
         if (!preserveBack)
             lv_group_focus_obj(_rowObjs.empty() ? retry : _rowObjs.front());
     }
+
     if (preserveBack)
         lv_group_focus_obj(headerRow);
 }
@@ -2000,63 +2395,85 @@ void LvSettingsScreen::rebuildWifiList() {
 void LvSettingsScreen::updateCategorySelection(int oldIdx, int newIdx) {
     if (oldIdx >= 0 && oldIdx < (int) _rowObjs.size()) {
         bool pending = categoryNeedsReboot(oldIdx);
+
         {
             lv_obj_remove_style(_rowObjs[oldIdx], Style::listColor, 0);
             lv_obj_add_style(_rowObjs[oldIdx], Style::listColor, 0);
         }
+
         lv_obj_t *nameLbl = lv_obj_get_child(_rowObjs[oldIdx], 0);
+
         if (nameLbl) {
             for (auto *tone : Style::textTones)
                 lv_obj_remove_style(nameLbl, tone, 0);
+
             lv_obj_add_style(nameLbl, Style::textTones[pending ? Style::WARNING_CLR : Style::TEXT_PRIMARY], 0);
         }
+
         lv_obj_t *arrow = lv_obj_get_child(_rowObjs[oldIdx], -1);
+
         if (arrow) {
             for (auto *tone : Style::textTones)
                 lv_obj_remove_style(arrow, tone, 0);
+
             lv_obj_add_style(arrow, Style::textTones[pending ? Style::WARNING_CLR : Style::TEXT_MUTED], 0);
         }
     }
+
     if (newIdx >= 0 && newIdx < (int) _rowObjs.size()) {
         bool pending = categoryNeedsReboot(newIdx);
+
         {
             lv_obj_remove_style(_rowObjs[newIdx], Style::bgHover, 0);
             lv_obj_add_style(_rowObjs[newIdx], Style::bgHover, 0);
         }
+
         lv_obj_t *nameLbl = lv_obj_get_child(_rowObjs[newIdx], 0);
+
         if (nameLbl) {
             for (auto *tone : Style::textTones)
                 lv_obj_remove_style(nameLbl, tone, 0);
+
             lv_obj_add_style(nameLbl, Style::textTones[pending ? Style::WARNING_CLR : Style::TEXT_PRIMARY], 0);
         }
+
         lv_obj_t *arrow = lv_obj_get_child(_rowObjs[newIdx], -1);
+
         if (arrow) {
             for (auto *tone : Style::textTones)
                 lv_obj_remove_style(arrow, tone, 0);
+
             lv_obj_add_style(arrow, Style::textTones[pending ? Style::WARNING_CLR : Style::PRIMARY], 0);
         }
+
         lv_obj_scroll_to_view(_rowObjs[newIdx], LV_ANIM_OFF);
     }
 }
 
 void LvSettingsScreen::updateItemSelection(int oldIdx, int newIdx) {
     // _rowObjs maps directly to items (header row is NOT in _rowObjs)
+
     int  oldRow = oldIdx - _catRangeStart;
     int  newRow = newIdx - _catRangeStart;
     auto setItemRowBg = [&](int row, bool selected) {
         if (row < 0 || row >= (int) _rowObjs.size())
             return;
+
         int         itemIdx = row + _catRangeStart;
         const auto &item = _items[itemIdx];
         bool        armed = armedAction(item);
+
         {
             for (auto *tone : Style::bgTones)
                 lv_obj_remove_style(_rowObjs[row], tone, 0);
+
             lv_obj_add_style(_rowObjs[row], Style::bgTones[armed ? Style::BG_SURFACE : (selected ? Style::BG_HOVER : Style::BG)], 0);
         }
     };
+
     setItemRowBg(oldRow, false);
     setItemRowBg(newRow, true);
+
     if (newRow >= 0 && newRow < (int) _rowObjs.size()) {
         lv_obj_scroll_to_view(_rowObjs[newRow], LV_ANIM_OFF);
     }
@@ -2068,22 +2485,28 @@ void LvSettingsScreen::updateWifiSelection(int oldIdx, int newIdx) {
             lv_obj_remove_style(_rowObjs[oldIdx], Style::listColor, 0);
             lv_obj_add_style(_rowObjs[oldIdx], Style::listColor, 0);
         }
+
         lv_obj_t *lbl = lv_obj_get_child(_rowObjs[oldIdx], 0);
+
         if (lbl) {
             lv_obj_remove_style(lbl, Style::textPrimary, 0);
             lv_obj_add_style(lbl, Style::textPrimary, 0);
         }
     }
+
     if (newIdx >= 0 && newIdx < (int) _rowObjs.size()) {
         {
             lv_obj_remove_style(_rowObjs[newIdx], Style::bgHover, 0);
             lv_obj_add_style(_rowObjs[newIdx], Style::bgHover, 0);
         }
+
         lv_obj_t *lbl = lv_obj_get_child(_rowObjs[newIdx], 0);
+
         if (lbl) {
             lv_obj_remove_style(lbl, Style::textPrimary, 0);
             lv_obj_add_style(lbl, Style::textPrimary, 0);
         }
+
         lv_obj_scroll_to_view(_rowObjs[newIdx], LV_ANIM_OFF);
     }
 }
@@ -2091,8 +2514,11 @@ void LvSettingsScreen::updateWifiSelection(int oldIdx, int newIdx) {
 void LvSettingsScreen::enterCategory(int catIdx) {
     if (catIdx < 0 || catIdx >= (int) _categories.size())
         return;
+
     _categoryIdx = catIdx;
+
     auto &cat = _categories[catIdx];
+
     _catRangeStart = cat.startIdx;
     _catRangeEnd = cat.startIdx + cat.count;
     _selectedIdx = _catRangeStart;
@@ -2119,21 +2545,28 @@ void LvSettingsScreen::exitToCategories() {
 bool LvSettingsScreen::handleKey(const KeyEvent &event) {
     if (_service && _service->settingsPending() && event.character != 0x1b && !event.del)
         return true;
+
     switch (_view) {
         case SettingsView::PROPAGATION_CHOICE:
         case SettingsView::PROPAGATION_NODES:
         case SettingsView::PROPAGATION_ENTRY:
             return handlePropagationKey(event);
+
         case SettingsView::CATEGORY_LIST: {
             // LVGL focus group handles up/down navigation
+
             if (event.enter || event.character == '\n' || event.character == '\r') {
                 // Get focused category from LVGL group
+
                 lv_obj_t *focused = lv_group_get_focused(LvInput::group());
+
                 if (focused)
                     _categoryIdx = (int) (intptr_t) lv_obj_get_user_data(focused);
+
                 enterCategory(_categoryIdx);
                 return true;
             }
+
             return false;
         }
 
@@ -2142,11 +2575,13 @@ bool LvSettingsScreen::handleKey(const KeyEvent &event) {
                 return false;
 
             // Text edit mode - in-place label updates for responsiveness
+
             if (_textEditing) {
                 auto &item = _items[_selectedIdx];
                 auto  updateEditLabel = [this]() {
                     if (_editValueLbl) {
                         String display = _editText + "_";
+
                         lv_label_set_text(_editValueLbl, display.c_str());
                         {
                             lv_obj_remove_style(_editValueLbl, Style::rowIndicator, 0);
@@ -2154,55 +2589,70 @@ bool LvSettingsScreen::handleKey(const KeyEvent &event) {
                         }
                     }
                 };
+
                 if (event.enter || event.character == '\n' || event.character == '\r') {
                     if (item.id == SettingId::TcpHost && !hasTcpHost(_editText)) {
                         if (_ui)
                             _ui->lvStatusBar().showToast("Enter a TCP host", 2000);
+
                         return true;
                     }
+
                     bool assigned = false;
+
                     try {
                         assigned = item.textSetter && item.textSetter(_editText);
                     } catch (const std::bad_alloc &) {
                     }
+
                     if (!assigned) {
                         if (_ui)
                             _ui->lvStatusBar().showToast("Settings memory unavailable; retry", 2000);
+
                         return true;
                     }
+
                     if (!applyAndSave())
                         return true;
+
                     _textEditing = false;
                     _editValueLbl = nullptr;
                     rebuildItemList();
                     return true;
                 }
+
                 if (event.del || event.character == 8) {
                     if (_editText.length() > 0) {
                         _editText.remove(_editText.length() - 1);
                         updateEditLabel();
                     }
+
                     return true;
                 }
+
                 if (event.character == 0x1B) {
                     _textEditing = false;
                     _editValueLbl = nullptr;
                     rebuildItemList();
                     return true;
                 }
+
                 if (event.character >= 0x20 && event.character <= 0x7E && (int) _editText.length() < item.maxTextLen) {
                     _editText += (char) event.character;
                     updateEditLabel();
                     return true;
                 }
+
                 return true;
             }
 
             // Frequency digit-cursor edit mode - in-place label updates
+
             if (_freqEditing) {
                 auto updateFreqLabel = [this]() {
                     if (_editValueLbl) {
                         String display = String("< ") + freqFormatWithCursor() + " >";
+
                         lv_label_set_text(_editValueLbl, display.c_str());
                         {
                             lv_obj_remove_style(_editValueLbl, Style::editingValue, 0);
@@ -2210,174 +2660,232 @@ bool LvSettingsScreen::handleKey(const KeyEvent &event) {
                         }
                     }
                 };
+
                 if (event.left || event.character == ',' || event.character == 'a' || event.character == 'A') {
                     if (_freqCursor > 0)
                         _freqCursor--;
+
                     updateFreqLabel();
                     return true;
                 }
+
                 if (event.right || event.character == '/' || event.character == 'd' || event.character == 'D') {
                     if (_freqCursor < 8)
                         _freqCursor++;
+
                     updateFreqLabel();
                     return true;
                 }
+
                 // Wheel tunes the digit under the cursor VFO-style, carrying into
                 // higher digits and clamped to the 9-digit displayable range.
+
                 if (event.up || event.down) {
                     auto &item = _items[_selectedIdx];
                     long  stepHz = 1;
+
                     for (int i = _freqCursor; i < 8; i++)
                         stepHz *= 10;
+
                     long v = (long) freqRecompose() + (event.up ? stepHz : -stepHz);
                     long lo = item.minVal;
                     long hi = item.maxVal < 999999999 ? item.maxVal : 999999999;
+
                     if (v < lo)
                         v = lo;
+
                     if (v > hi)
                         v = hi;
+
                     _editValue = (int) v;
                     freqDecompose(_editValue);
                     updateFreqLabel();
                     return true;
                 }
+
                 if (event.character >= '0' && event.character <= '9') {
                     _freqDigits[_freqCursor] = event.character - '0';
                     _editValue = freqRecompose();
+
                     if (_freqCursor < 8)
                         _freqCursor++;
+
                     updateFreqLabel();
                     return true;
                 }
+
                 if (event.enter || event.character == '\n' || event.character == '\r') {
                     auto &item = _items[_selectedIdx];
+
                     _editValue = freqRecompose();
+
                     if (!loRaFrequencyBand(_editValue)) {
                         if (_ui)
                             _ui->lvStatusBar().showToast("Unsupported radio frequency", 2500);
+
                         return true;
                     }
+
                     try {
                         if (item.setter)
                             item.setter(_editValue);
                     } catch (const std::bad_alloc &) {
                         if (_ui)
                             _ui->lvStatusBar().showToast("Settings memory unavailable; retry", 2000);
+
                         return true;
                     }
+
                     if (!applyAndSave())
                         return true;
+
                     _freqEditing = false;
                     _editing = false;
                     _editValueLbl = nullptr;
                     rebuildItemList();
+
                     return true;
                 }
+
                 if (event.del || event.character == 8) {
                     if (_freqCursor > 0)
                         _freqCursor--;
+
                     updateFreqLabel();
                     return true;
                 }
+
                 if (event.character == 0x1B) {
                     _editValue = _freqOriginal;
                     _freqEditing = false;
                     _editing = false;
                     _editValueLbl = nullptr;
                     rebuildItemList();
+
                     return true;
                 }
+
                 return true;
             }
 
             // Value edit mode
+
             if (_editing) {
                 auto &item = _items[_selectedIdx];
+
                 // Keep the focused row and viewport intact while turning the
                 // wheel or typing. Rebuilding here restarts focus scrolling.
+
                 auto updateValue = [&] {
                     if (_editValueLbl)
                         lv_label_set_text(_editValueLbl, formatEditedValue(item, _editValue).c_str());
                 };
+
                 // Direct digit entry for INTEGER fields
+
                 if (item.type == SettingType::INTEGER && event.character >= '0' && event.character <= '9') {
                     int digit = event.character - '0';
+
                     if (!_numericTyping) {
                         _editValue = digit;
                         _numericTyping = true;
                     } else {
                         int newVal = _editValue * 10 + digit;
+
                         if (newVal <= item.maxVal)
                             _editValue = newVal;
                     }
+
                     updateValue();
                     return true;
                 }
+
                 // Engaged values: up/right increases, down/left decreases.
+
                 if (event.left || event.down) {
                     if (item.allowOff && _editValue <= item.minVal)
                         _editValue = 0;
                     else {
                         _editValue -= item.step;
+
                         if (_editValue < item.minVal)
                             _editValue = item.minVal;
                     }
+
                     _numericTyping = false;
                     updateValue();
                     return true;
                 }
+
                 if (event.right || event.up) {
                     if (item.allowOff && _editValue < item.minVal)
                         _editValue = item.minVal;
                     else
                         _editValue += item.step;
+
                     if (_editValue > item.maxVal)
                         _editValue = item.maxVal;
+
                     _numericTyping = false;
                     updateValue();
                     return true;
                 }
+
                 if (event.enter || event.character == '\n' || event.character == '\r') {
                     if (_editValue < item.minVal && !(item.allowOff && _editValue == 0))
                         _editValue = item.minVal;
+
                     if (item.id == SettingId::TcpServer && _editValue == 2 &&
                         _cfg && customTcpEndpoint(_cfg->settings()) < 0) {
                         // Custom without a retained endpoint is a Host draft,
                         // not a hostless setting that sanitation would discard.
+
                         for (int i = _catRangeStart; i < _catRangeEnd; ++i) {
                             if (_items[i].id != SettingId::TcpHost)
                                 continue;
+
                             const auto &value = _items[i].textGetter();
+
                             if (!UserConfig::trySetString(_editText, value.c_str(), value.length())) {
                                 if (_ui)
                                     _ui->lvStatusBar().showToast("Settings memory unavailable; retry", 2000);
+
                                 return true;
                             }
+
                             _selectedIdx = i;
                             _editing = _numericTyping = false;
                             _textEditing = true;
                             rebuildItemList();
                             showTouchTextEditor();
+
                             return true;
                         }
+
                         return true;
                     }
+
                     try {
                         if (item.setter)
                             item.setter(_editValue);
                     } catch (const std::bad_alloc &) {
                         if (_ui)
                             _ui->lvStatusBar().showToast("Settings memory unavailable; retry", 2000);
+
                         return true;
                     }
+
                     // A slot switch is a restart request, not a settings save.
+
                     if (item.id != SettingId::IdentitySlot && !applyAndSave())
                         return true;
+
                     _editing = false;
                     _numericTyping = false;
                     rebuildItemList();
                     return true;
                 }
+
                 if (event.del || event.character == 8) {
                     if (_numericTyping && _editValue > 0) {
                         _editValue /= 10;
@@ -2389,112 +2897,152 @@ bool LvSettingsScreen::handleKey(const KeyEvent &event) {
                         _editing = false;
                         _numericTyping = false;
                     }
+
                     rebuildItemList();
                     return true;
                 }
+
                 if (event.character == 0x1B) {
                     _editing = false;
                     _numericTyping = false;
                     rebuildItemList();
                     return true;
                 }
+
                 return true;
             }
 
             // Browse mode - LVGL focus group handles up/down
+
             if (hasPendingConfirmation() && (event.up || event.down || event.left || event.right || event.tab)) {
                 clearConfirmations();
                 rebuildItemList();
+
                 if (_ui)
                     _ui->lvStatusBar().showToast("Confirmation cancelled", 1000);
+
                 return true;
             }
+
             if (event.del || event.character == 8 || event.character == 0x1B) {
                 if (event.repeat)
                     return true; // back-nav only on a fresh tap
+
                 if (hasPendingConfirmation()) {
                     clearConfirmations();
                     rebuildItemList();
+
                     if (_ui)
                         _ui->lvStatusBar().showToast("Confirmation cancelled", 1000);
+
                     return true;
                 }
+
                 exitToCategories();
                 return true;
             }
+
             if (event.enter || event.character == '\n' || event.character == '\r') {
                 // Sync _selectedIdx from LVGL focus
+
                 lv_obj_t *focused = lv_group_get_focused(LvInput::group());
+
                 if (focused)
                     _selectedIdx = (int) (intptr_t) lv_obj_get_user_data(focused);
+
                 if (!isEditable(_selectedIdx))
                     return true;
+
                 auto &item = _items[_selectedIdx];
+
                 if (item.id == SettingId::TcpPort && _cfg && selectedTcpEndpoint(_cfg->settings()) < 0) {
                     if (_ui)
                         _ui->lvStatusBar().showToast("Set Host first", 2000);
+
                     return true;
                 }
+
                 if (item.type == SettingType::ACTION) {
                     if (!confirmableAction(item))
                         clearConfirmations();
+
                     if (item.action)
                         item.action();
+
                     // Finish the callback before replacing the std::function
                     // that owns it when the visible rows change.
+
                     if (_itemsNeedRebuild && (!_service || !_service->settingsPending())) {
                         _itemsNeedRebuild = false;
                         buildItems();
                     }
+
                     if (_view == SettingsView::ITEM_LIST)
                         rebuildItemList();
                 } else if (item.type == SettingType::TEXT_INPUT) {
                     clearConfirmations();
+
                     if (!item.textGetter)
                         return true;
+
                     const auto &value = item.textGetter();
+
                     if (!UserConfig::trySetString(_editText, value.c_str(), value.length())) {
                         if (_ui)
                             _ui->lvStatusBar().showToast("Settings memory unavailable; retry", 2000);
+
                         return true;
                     }
+
                     _textEditing = true;
                     rebuildItemList();
                     showTouchTextEditor();
                 } else if (item.type == SettingType::TOGGLE) {
                     clearConfirmations();
+
                     int val = item.getter ? item.getter() : 0;
+
                     try {
                         if (item.setter)
                             item.setter(val ? 0 : 1);
                     } catch (const std::bad_alloc &) {
                         if (_ui)
                             _ui->lvStatusBar().showToast("Settings memory unavailable; retry", 2000);
+
                         return true;
                     }
+
                     applyAndSave();
                     rebuildItemList();
                 } else if (item.type == SettingType::INTEGER || item.type == SettingType::ENUM_CHOICE) {
                     const int  selected = _selectedIdx;
                     const auto value = String(item.getter ? item.getter() : 0);
+
                     if (item.type == SettingType::ENUM_CHOICE) {
                         // Touch choices use the existing setting setter and validation.
+
                         showTouchChoices(selected);
                     } else {
                         TouchKeyboard::show(item.id == SettingId::Frequency ? "Frequency (Hz)" : item.label, value.c_str(), 12, [this, selected](const std::string &text) {
                             if (text.empty() || selected >= int(_items.size()))
                                 return false;
+
                             errno = 0;
+
                             char *end = nullptr;
                             long  v = strtol(text.c_str(), &end, 10);
                             auto &setting = _items[selected];
+
                             if (errno || !end || *end || (v < setting.minVal && !(setting.allowOff && v == 0)) || v > setting.maxVal || !setting.setter)
                                 return false;
+
                             _selectedIdx = selected;
                             _editValue = int(v);
                             _editing = true;
                             _numericTyping = false;
+
                             KeyEvent enter {};
+
                             enter.enter = true;
                             handleKey(enter);
                             return !_editing;
@@ -2502,7 +3050,9 @@ bool LvSettingsScreen::handleKey(const KeyEvent &event) {
                     }
                 } else if (item.id == SettingId::Frequency && item.type == SettingType::INTEGER) {
                     clearConfirmations();
+
                     // Radio-style digit cursor editor for frequency
+
                     _editing = true;
                     _editValue = item.getter ? item.getter() : 0;
                     _freqOriginal = _editValue;
@@ -2517,52 +3067,67 @@ bool LvSettingsScreen::handleKey(const KeyEvent &event) {
                     _editValue = item.getter ? item.getter() : 0;
                     rebuildItemList();
                 }
+
                 return true;
             }
+
             return false;
         }
 
         case SettingsView::WIFI_PICKER: {
             // LVGL handles up/down navigation, click handler handles selection
+
             if (event.enter || event.character == '\n' || event.character == '\r') {
                 if (event.repeat)
                     return true;
+
                 lv_obj_t *focused = lv_group_get_focused(LvInput::group());
+
                 if (focused) {
                     int idx = (int) (intptr_t) lv_obj_get_user_data(focused);
+
                     if (idx == -1) {
                         if (!_wifiScanActive)
                             showWifiPicker();
+
                         return true;
                     }
+
                     if (_wifiScanActive && idx != -2)
                         return true;
+
                     if (idx >= 0 && idx < (int) _wifiResults.size()) {
                         selectWifiResult(idx);
                     }
                 }
+
                 _wifiScanActive = false;
                 _view = SettingsView::ITEM_LIST;
                 rebuildItemList();
                 return true;
             }
+
             if (event.del || event.character == 8 || event.character == 0x1B) {
                 if (event.repeat)
                     return true; // back-nav only on a fresh tap
+
                 _wifiScanActive = false;
                 _view = SettingsView::ITEM_LIST;
                 rebuildItemList();
                 return true;
             }
+
             return false;
         }
     }
+
     return false;
 }
 
 bool LvSettingsScreen::cancelEditing() {
     if (!_editing && !_textEditing && !_freqEditing)
         return false;
+
     _editing = _textEditing = _freqEditing = _numericTyping = false;
     _editValueLbl = nullptr;
     rebuildItemList();
@@ -2570,34 +3135,44 @@ bool LvSettingsScreen::cancelEditing() {
 }
 
 bool LvSettingsScreen::handleLongPress() {
+
 #if HAS_TRACKBALL
+
     // The stock Deck keyboard has no unambiguous Escape report. A hold while
     // editing cancels the draft before the destructive-action hold policy.
+
     if (cancelEditing())
         return true;
 #endif
+
     if (_view != SettingsView::ITEM_LIST || !hasPendingConfirmation())
         return false;
 
     int       focusedIdx = _selectedIdx;
     lv_obj_t *focused = lv_group_get_focused(LvInput::group());
+
     if (focused) {
         int candidate = (int) (intptr_t) lv_obj_get_user_data(focused);
+
         if (candidate >= 0 && candidate < (int) _items.size())
             focusedIdx = candidate;
     }
+
     if (focusedIdx < 0 || focusedIdx >= (int) _items.size())
         return false;
 
     const auto &item = _items[focusedIdx];
+
     if (_confirmingInitSD && item.id == SettingId::InitializeSd) {
         runFormatSD();
         return true;
     }
+
     if (_confirmingWipeSD && item.id == SettingId::EraseSd) {
         runWipeSD();
         return true;
     }
+
     if (_confirmingReset && item.id == SettingId::EraseDevice) {
         runFactoryReset();
         return true;
@@ -2605,13 +3180,16 @@ bool LvSettingsScreen::handleLongPress() {
 
     if (_ui)
         _ui->lvStatusBar().showToast("Select armed action, then hold", 2000);
+
     return true;
 }
 
 void LvSettingsScreen::snapshotRebootSettings() {
     if (!_cfg)
         return;
+
     auto &s = _cfg->settings();
+
     _rebootSnap.wifiMode = s.wifiMode;
     _rebootSnap.wifiSTANetworks = s.wifiSTANetworks;
     _rebootSnap.wifiSTASelected = s.wifiSTASelected;
@@ -2626,31 +3204,40 @@ bool LvSettingsScreen::rebootSettingsChanged() const {
 bool LvSettingsScreen::loraSettingsChanged() const {
     if (!_cfg)
         return false;
+
     return _cfg->settings().loraEnabled != _rebootSnap.loraEnabled;
 }
 
 bool LvSettingsScreen::interfaceSettingsChanged() const {
     if (!_cfg)
         return false;
+
     const auto &s = _cfg->settings();
+
     if (s.wifiMode != _rebootSnap.wifiMode)
         return true;
+
     if (s.wifiSTASelected != _rebootSnap.wifiSTASelected)
         return true;
+
     if (s.wifiSTANetworks.size() != _rebootSnap.wifiSTANetworks.size())
         return true;
+
     for (size_t i = 0; i < s.wifiSTANetworks.size(); i++) {
         if (s.wifiSTANetworks[i].ssid != _rebootSnap.wifiSTANetworks[i].ssid)
             return true;
+
         if (s.wifiSTANetworks[i].password != _rebootSnap.wifiSTANetworks[i].password)
             return true;
     }
+
     return false;
 }
 
 bool LvSettingsScreen::storageSettingsChanged() const {
     if (!_cfg)
         return false;
+
     return _cfg->settings().sdStorageEnabled != _rebootSnap.sdStorageEnabled;
 }
 
@@ -2658,6 +3245,7 @@ bool LvSettingsScreen::storageSettingsChanged() const {
 
 void LvSettingsScreen::freqDecompose(int value) {
     // Decompose Hz value into 9 individual digits (left-padded with zeros)
+
     for (int i = 8; i >= 0; i--) {
         _freqDigits[i] = value % 10;
         value /= 10;
@@ -2666,23 +3254,30 @@ void LvSettingsScreen::freqDecompose(int value) {
 
 int LvSettingsScreen::freqRecompose() const {
     int val = 0;
+
     for (int i = 0; i < 9; i++)
         val = val * 10 + _freqDigits[i];
+
     return val;
 }
 
 String LvSettingsScreen::freqFormatWithCursor() const {
     // Format as "NNN.NNN.NNN" with brackets around cursor digit
+
     char buf[24];
     char digits[9];
+
     for (int i = 0; i < 9; i++)
         digits[i] = '0' + _freqDigits[i];
 
     // Build string with cursor brackets: e.g., "920.[6]50.500"
+
     int pos = 0;
+
     for (int i = 0; i < 9; i++) {
         if (i == 3 || i == 6)
             buf[pos++] = '.';
+
         if (i == _freqCursor) {
             buf[pos++] = '[';
             buf[pos++] = digits[i];
@@ -2691,6 +3286,7 @@ String LvSettingsScreen::freqFormatWithCursor() const {
             buf[pos++] = digits[i];
         }
     }
+
     buf[pos] = '\0';
     return String(buf);
 }
@@ -2698,8 +3294,11 @@ String LvSettingsScreen::freqFormatWithCursor() const {
 bool LvSettingsScreen::applyAndSave(bool rebuildItems) {
     if (!_service || !_cfg)
         return false;
+
     const bool wasRebootNeeded = _rebootNeeded;
+
     // Report only what this save changed; re-apply the radio only for radio edits.
+
     const auto &committed = _service->committed().settings();
     const bool  rebootChange = rebootFieldsDiffer(_cfg->settings(), committed);
     const bool  radioChange = radioFieldsDiffer(_cfg->settings(), committed);
@@ -2707,17 +3306,23 @@ bool LvSettingsScreen::applyAndSave(bool rebuildItems) {
     const bool  admitted = _service->applySettings([this, wasRebootNeeded, rebootChange, generation, rebuildItems](const handheld::Result &result) {
         _rebootNeeded = rebootSettingsChanged();
         _itemsNeedRebuild |= rebuildItems || _service->settingsPending();
+
         if (!_viewActive || generation != _fwViewGeneration) {
             // A subsequent Settings visit must show a late rollback/publication,
             // but this old callback must never reclaim its focus or show a toast.
+
             if (_viewActive)
                 _itemsNeedRebuild = true;
+
             return;
         }
+
         if (_screen && _view == SettingsView::ITEM_LIST && !rebuildItems)
             rebuildItemList();
+
         if (!_ui || result.outcome != handheld::Outcome::Ok)
             return;
+
         _ui->lvStatusBar().showToast(
             rebootChange && _rebootNeeded ? "Saved; reboot to apply" : wasRebootNeeded && !_rebootNeeded ? "Pending reboot cleared"
                                                                    : result.detail[0]                    ? result.detail
@@ -2726,31 +3331,40 @@ bool LvSettingsScreen::applyAndSave(bool rebuildItems) {
         );
     },
                                                   radioChange);
+
     if (!admitted) {
         // Local refusal can retain the candidate in ServiceClient. Keep only
         // this editor's small draft, so later saves cannot include abandoned edits.
+
         _service->discardSettingsEdit();
         _itemsNeedRebuild = true;
         _propChoicePending = false;
         _rebootNeeded = rebootSettingsChanged();
     }
+
     return admitted;
 }
 
 void LvSettingsScreen::showTouchChoices(int selected) {
     auto                    &item = _items[selected];
     std::vector<std::string> labels;
+
     for (const auto *label : item.enumLabels)
         labels.emplace_back(label);
+
     TouchKeyboard::choose(item.label, labels, item.getter ? item.getter() : 0, [this, selected](size_t index) {
         auto &setting = _items[selected];
+
         if (index >= setting.enumLabels.size() || !setting.setter)
             return false;
+
         _selectedIdx = selected;
         _editValue = int(index);
         _editing = true;
         _numericTyping = false;
+
         KeyEvent enter {};
+
         enter.enter = true;
         handleKey(enter);
         return !_editing;
@@ -2759,8 +3373,10 @@ void LvSettingsScreen::showTouchChoices(int selected) {
 
 void LvSettingsScreen::showTouchTextEditor() {
     const auto &item = _items[_selectedIdx];
+
     TouchKeyboard::show(item.label, _editText.c_str(), item.maxTextLen, [this](const std::string &value) {
    if(!UserConfig::trySetString(_editText,value.c_str(),value.size())) return false;
+
    KeyEvent enter{};enter.enter=true;handleKey(enter);
    return !_textEditing; }, item.id == SettingId::WiFiPassword);
 }

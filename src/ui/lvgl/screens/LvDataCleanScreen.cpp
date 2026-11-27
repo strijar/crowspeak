@@ -28,6 +28,7 @@ void LvDataCleanScreen::createUI(lv_obj_t *parent) {
     _confirmWipe = false;
 
     lv_obj_t *eyebrow = lv_label_create(parent);
+
     lv_obj_add_style(eyebrow, Style::setupEyebrow, 0);
     lv_obj_add_style(eyebrow, Style::fontCaption, 0);
     lv_obj_add_style(eyebrow, Style::textSecondary, 0);
@@ -36,6 +37,7 @@ void LvDataCleanScreen::createUI(lv_obj_t *parent) {
     lv_label_set_text(eyebrow, "STORAGE CHECK");
 
     lv_obj_t *title = lv_label_create(parent);
+
     lv_obj_add_style(title, Style::storageTitle, 0);
     lv_obj_add_style(title, Style::fontHeading, 0);
     lv_obj_add_style(title, Style::textAccent, 0);
@@ -44,6 +46,7 @@ void LvDataCleanScreen::createUI(lv_obj_t *parent) {
     lv_label_set_text(title, "SD DATA FOUND");
 
     lv_obj_t *msg = lv_label_create(parent);
+
     lv_obj_add_style(msg, Style::storageDescription, 0);
     lv_obj_add_style(msg, Style::fontBody, 0);
     lv_obj_add_style(msg, Style::textPrimary, 0);
@@ -52,6 +55,7 @@ void LvDataCleanScreen::createUI(lv_obj_t *parent) {
     lv_label_set_text(msg, DEVICE_NAME " found older data on the SD card.");
 
     lv_obj_t *prompt = lv_label_create(parent);
+
     lv_obj_add_style(prompt, Style::storagePrompt, 0);
     lv_obj_add_style(prompt, Style::fontBody, 0);
     lv_obj_add_style(prompt, Style::textSecondary, 0);
@@ -80,10 +84,13 @@ void LvDataCleanScreen::createUI(lv_obj_t *parent) {
 
     lv_obj_add_event_cb(_noBox, [](lv_event_t *e) {
         auto* self = static_cast<LvDataCleanScreen*>(lv_event_get_user_data(e));
+
         if (!self) return;
+
         self->_selectedYes = false;
         self->_confirmWipe = false;
         self->updateSelection();
+
         if (self->_doneCb) self->_doneCb(false); }, LV_EVENT_CLICKED, this);
 
     _yesBox = lv_obj_create(parent);
@@ -107,13 +114,17 @@ void LvDataCleanScreen::createUI(lv_obj_t *parent) {
 
     lv_obj_add_event_cb(_yesBox, [](lv_event_t *e) {
         auto* self = static_cast<LvDataCleanScreen*>(lv_event_get_user_data(e));
+
         if (!self) return;
+
         self->_selectedYes = true;
+
         if (!self->_confirmWipe) {
             self->_confirmWipe = true;
             self->updateSelection();
             return;
         }
+
         if (self->_doneCb) self->_doneCb(true); }, LV_EVENT_CLICKED, this);
 
     _confirmLabel = lv_label_create(parent);
@@ -150,6 +161,7 @@ void LvDataCleanScreen::createUI(lv_obj_t *parent) {
     updateSelection();
 
     lv_obj_t *ver = lv_label_create(parent);
+
     lv_obj_add_style(ver, Style::versionText, 0);
     lv_obj_add_style(ver, Style::fontCaption, 0);
     lv_obj_add_style(ver, Style::textMuted, 0);
@@ -158,9 +170,12 @@ void LvDataCleanScreen::createUI(lv_obj_t *parent) {
     lv_label_set_text(ver, "");
 
     char verBuf[32];
+
     snprintf(verBuf, sizeof(verBuf), "v%s", RSDECK_VERSION_STRING);
     lv_label_set_text(ver, verBuf);
+
     // Pager's shorter boot surface needs this footer below the action hint.
+
     lv_obj_add_style(ver, Style::versionFooter, 0);
 }
 
@@ -169,16 +184,20 @@ void LvDataCleanScreen::updateSelection() {
         if (_noBox) {
             uint32_t border = (!_selectedYes) ? (false && false ? Style::ERROR_CLR : Style::PRIMARY) : Style::BORDER;
             uint32_t bg = (!_selectedYes) ? Style::PRIMARY_SUBTLE : Style::BG_ELEVATED;
+
             if (false && false)
                 bg = Style::ERROR_SUBTLE;
+
             {
                 for (auto *tone : Style::bgTones)
                     lv_obj_remove_style(_noBox, tone, 0);
+
                 lv_obj_add_style(_noBox, Style::bgTones[bg], 0);
             }
             {
                 for (auto *tone : Style::borderTones)
                     lv_obj_remove_style(_noBox, tone, 0);
+
                 lv_obj_add_style(_noBox, Style::borderTones[border], 0);
             }
             {
@@ -195,16 +214,20 @@ void LvDataCleanScreen::updateSelection() {
         if (_yesBox) {
             uint32_t border = _selectedYes ? (true && _confirmWipe ? Style::ERROR_CLR : Style::PRIMARY) : Style::BORDER;
             uint32_t bg = _selectedYes ? Style::PRIMARY_SUBTLE : Style::BG_ELEVATED;
+
             if (true && _confirmWipe)
                 bg = Style::ERROR_SUBTLE;
+
             {
                 for (auto *tone : Style::bgTones)
                     lv_obj_remove_style(_yesBox, tone, 0);
+
                 lv_obj_add_style(_yesBox, Style::bgTones[bg], 0);
             }
             {
                 for (auto *tone : Style::borderTones)
                     lv_obj_remove_style(_yesBox, tone, 0);
+
                 lv_obj_add_style(_yesBox, Style::borderTones[border], 0);
             }
             {
@@ -222,22 +245,27 @@ void LvDataCleanScreen::updateSelection() {
         {
             for (auto *tone : Style::textTones)
                 lv_obj_remove_style(_yesLabel, tone, 0);
+
             lv_obj_add_style(_yesLabel, Style::textTones[_confirmWipe ? Style::ERROR_CLR : Style::WARNING_CLR], 0);
         }
         {
             lv_obj_remove_style(_noLabel, Style::textMuted, 0);
             lv_obj_add_style(_noLabel, Style::textMuted, 0);
         }
+
         if (_confirmLabel) {
             lv_label_set_text(_confirmLabel, _confirmWipe ? "Erase armed. Press Enter again to wipe." : "Erase will remove old SD data.");
         }
+
         if (_hintLabel) {
             lv_label_set_text(_hintLabel,
+
 #if HAS_SCROLLWHEEL
                               _confirmWipe ? "Enter: erase  Wheel up: cancel" : "Enter: arm erase  Wheel up: cancel");
 #else
                               _confirmWipe ? "Enter confirms erase  Left cancels" : "Enter arms erase  Left cancels");
 #endif
+
         }
     } else {
         {
@@ -248,35 +276,47 @@ void LvDataCleanScreen::updateSelection() {
             lv_obj_remove_style(_noLabel, Style::textAccent, 0);
             lv_obj_add_style(_noLabel, Style::textAccent, 0);
         }
+
         if (_confirmLabel)
             lv_label_set_text(_confirmLabel, "Recommended: keep existing data.");
+
         if (_hintLabel)
             lv_label_set_text(_hintLabel,
+
 #if HAS_SCROLLWHEEL
                               "Enter: keep  Wheel down: erase");
+
 #else
                               "Enter keeps data  Right selects erase");
 #endif
+
     }
 }
 
 void LvDataCleanScreen::showStatus(const char *msg) {
     if (_yesBox)
         lv_obj_add_flag(_yesBox, LV_OBJ_FLAG_HIDDEN);
+
     if (_noBox)
         lv_obj_add_flag(_noBox, LV_OBJ_FLAG_HIDDEN);
+
     if (_yesLabel)
         lv_obj_add_flag(_yesLabel, LV_OBJ_FLAG_HIDDEN);
+
     if (_noLabel)
         lv_obj_add_flag(_noLabel, LV_OBJ_FLAG_HIDDEN);
+
     if (_hintLabel)
         lv_obj_add_flag(_hintLabel, LV_OBJ_FLAG_HIDDEN);
+
     if (_confirmLabel)
         lv_obj_add_flag(_confirmLabel, LV_OBJ_FLAG_HIDDEN);
+
     if (_statusLabel) {
         lv_label_set_text(_statusLabel, msg ? msg : "");
         lv_obj_clear_flag(_statusLabel, LV_OBJ_FLAG_HIDDEN);
     }
+
     lv_timer_handler();
 }
 
@@ -287,21 +327,26 @@ bool LvDataCleanScreen::handleKey(const KeyEvent &event) {
         updateSelection();
         return true;
     }
+
     if (event.right || event.down) {
         _selectedYes = true;
         _confirmWipe = false;
         updateSelection();
         return true;
     }
+
     if (event.enter || event.character == '\n' || event.character == '\r') {
         if (_selectedYes && !_confirmWipe) {
             _confirmWipe = true;
             updateSelection();
             return true;
         }
+
         if (_doneCb)
             _doneCb(_selectedYes);
+
         return true;
     }
+
     return true; // Consume all keys
 }

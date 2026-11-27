@@ -13,6 +13,7 @@ LV_FONT_DECLARE(lv_font_rsdeck_12)
 LV_FONT_DECLARE(lv_font_rsdeck_14)
 
 // CrowPanel's 800x480 surface uses larger type; other boards retain their fonts.
+
 LV_FONT_DECLARE(lv_font_crowpanel_14)
 LV_FONT_DECLARE(lv_font_crowpanel_18)
 LV_FONT_DECLARE(lv_font_crowpanel_22)

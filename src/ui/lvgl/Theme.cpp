@@ -1,10 +1,12 @@
 #include "Style.h"
 
 // Fixed color theme, shared by every display profile. No geometry or fonts.
+
 namespace Style {
 
 // Same constant-table representation as LV_STYLE_CONST_INIT, with the fields
 // in C++ declaration order and mutable handles for LVGL's lv_style_t* API.
+
 #if LV_USE_ASSERT_STYLE
 #define STYLE_HANDLE(name)                                                                                                                                              \
     static lv_style_t name##Style = { LV_STYLE_SENTINEL_VALUE, { .const_props = name##Props }, LV_STYLE_PROP_ANY, 0xFF, sizeof(name##Props) / sizeof(name##Props[0]) }; \

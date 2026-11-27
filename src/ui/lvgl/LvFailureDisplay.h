@@ -1,14 +1,23 @@
 #pragma once
+
 #include "hal/SharedSPIBus.h"
 #include "LvFailure.h"
 
 namespace handheld {
-template<class Gfx> void showLvglFailure(void* display) {
+
+template <class Gfx>
+
+void showLvglFailure(void *display) {
     // The service task may still own SPI. Refuse a stuck bus rather than
     // leaving the failure task in another unbounded acquisition.
+
     SharedSPILock bus(pdMS_TO_TICKS(100));
-    if (!bus.locked()) return; // Serial remains the fallback diagnostic.
-    auto& gfx = *static_cast<Gfx*>(display);
+
+    if (!bus.locked())
+        return; // Serial remains the fallback diagnostic.
+
+    auto &gfx = *static_cast<Gfx *>(display);
+
     gfx.wakeup();
     gfx.setBrightness(128);
     gfx.fillScreen(0);

@@ -1,4 +1,5 @@
 #include <vector>
+
 #pragma once
 
 #include "UIManager.h"
@@ -13,9 +14,11 @@ class UserConfig;
 
 class LvNodesScreen : public LvScreen {
   public:
+
     void setService(handheld::ServiceClient *service) {
         _service = service;
     }
+
     using NodeSelectedCallback = std::function<void(const std::string &peerHex)>;
 
     void createUI(lv_obj_t *parent) override;
@@ -28,15 +31,19 @@ class LvNodesScreen : public LvScreen {
     void setAnnounceManager(handheld::NodeView *am) {
         _am = am;
     }
+
     void setNodeSelectedCallback(NodeSelectedCallback cb) {
         _onSelect = cb;
     }
+
     void setUIManager(class UIManager *ui) {
         _ui = ui;
     }
+
     void setUserConfig(UserConfig *cfg) {
         _cfg = cfg;
     }
+
     bool handleLongPress() override;
 
     const char *title() const override {
@@ -49,6 +56,7 @@ class LvNodesScreen : public LvScreen {
     std::string              getFocusedNodeHex() const;
 
     // Action modal helpers
+
     enum class NodeAction { BROWSE,
                             ACTION_MENU,
                             NICKNAME_INPUT };
@@ -67,14 +75,18 @@ class LvNodesScreen : public LvScreen {
     bool                 _focusActive = false;
 
     // Action modal state
+
     NodeAction _actionState = NodeAction::BROWSE;
     int        _menuIdx = 0;
+
     // Armed target is hash-addressed: node indices go stale when the announce
     // table compacts (evictStale/at-cap swap-and-pop) while a modal is open.
+
     std::string _actionNodeHex;
     String      _nicknameText;
 
     // Overlay widgets
+
     lv_obj_t          *_overlay = nullptr;
     lv_obj_t          *_overlayTitle = nullptr;
     lv_obj_t          *_overlayMeta = nullptr;

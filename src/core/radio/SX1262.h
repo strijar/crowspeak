@@ -11,98 +11,136 @@
 #include "config/BoardConfig.h"
 
 class SX1262 {
-public:
-    SX1262(SPIClass* spi, int ss, int sclk, int mosi, int miso,
-           int reset, int irq, int busy, int rxen = -1,
-           bool tcxo = true, bool dio2_as_rf_switch = true);
+  public:
+    SX1262(SPIClass *spi, int ss, int sclk, int mosi, int miso, int reset, int irq, int busy, int rxen = -1, bool tcxo = true, bool dio2_as_rf_switch = true);
 
     // --- Lifecycle ---
+
     bool begin(uint32_t frequency);
     void end();
 
     // --- TX ---
+
     int  beginPacket(int implicitHeader = 0);
     int  endPacket(bool async = false);
     bool isTxBusy();
-    bool txFailed() const { return _txFailed; }
+
+    bool txFailed() const {
+        return _txFailed;
+    }
+
     size_t write(uint8_t byte);
-    size_t write(const uint8_t* buffer, size_t size);
+    size_t write(const uint8_t *buffer, size_t size);
 
     // --- RX ---
+
     void receive(int size = 0);
+
     // Keep continuous RX and pending IRQs intact after consuming a packet.
+
     void resumeReceive();
     bool isRxBusy();
     int  available();
     int  read();
     int  peek();
     int  parsePacket(int size = 0);
-    void readBytes(uint8_t* buffer, size_t size);
+    void readBytes(uint8_t *buffer, size_t size);
 
     // --- Configuration ---
-    void setFrequency(uint32_t frequency);
+
+    void     setFrequency(uint32_t frequency);
     uint32_t getFrequency();
-    void setTxPower(int level);
-    int8_t getTxPower();
-    void setSpreadingFactor(int sf);
-    uint8_t getSpreadingFactor();
-    void setSignalBandwidth(uint32_t sbw);
+    void     setTxPower(int level);
+    int8_t   getTxPower();
+    void     setSpreadingFactor(int sf);
+    uint8_t  getSpreadingFactor();
+    void     setSignalBandwidth(uint32_t sbw);
     uint32_t getSignalBandwidth();
-    void setCodingRate4(int denominator);
-    uint8_t getCodingRate4();
-    void setPreambleLength(long length);
-    void setInvertIQ(bool invert);
-    bool getInvertIQ() const { return _invertIq; }
+    void     setCodingRate4(int denominator);
+    uint8_t  getCodingRate4();
+    void     setPreambleLength(long length);
+    void     setInvertIQ(bool invert);
+
+    bool     getInvertIQ() const {
+        return _invertIq;
+    }
+
     void enableCrc();
     void disableCrc();
 
     // --- Status ---
-    int  currentRssi();
-    int  packetRssi();
+
+    int   currentRssi();
+    int   packetRssi();
     float packetSnr();
-    bool isRadioOnline() { return _radioOnline; }
-    long getPreambleLength() const { return _preambleLength; }
-    uint8_t readRegister(uint16_t address);
+
+    bool  isRadioOnline() {
+        return _radioOnline;
+    }
+
+    long getPreambleLength() const {
+        return _preambleLength;
+    }
+
+    uint8_t  readRegister(uint16_t address);
     uint16_t getDeviceErrors();
-    void clearDeviceErrors();
-    uint8_t getStatus();
-    uint8_t getPacketType();
+    void     clearDeviceErrors();
+    uint8_t  getStatus();
+    uint8_t  getPacketType();
     uint16_t getIrqFlags();
-    uint32_t busyTimeouts() const { return _busyTimeouts; }
-    float getAirtime(uint16_t written);
+
+    uint32_t busyTimeouts() const {
+        return _busyTimeouts;
+    }
+
+    float    getAirtime(uint16_t written);
     uint32_t getBitrate();
-    bool lowDataRateEnabled() const { return _ldro; }
+
+    bool     lowDataRateEnabled() const {
+        return _ldro;
+    }
 
     // --- FIFO access ---
-    void readBuffer(uint8_t* buffer, size_t size);
-    const uint8_t* packetBuffer() const { return _packet; }
+
+    void           readBuffer(uint8_t *buffer, size_t size);
+
+    const uint8_t *packetBuffer() const {
+        return _packet;
+    }
 
     // --- Interrupt-driven RX ---
-    void onReceive(void(*callback)(int));
+
+    void onReceive(void (*callback)(int));
 
     // --- Yield callback (called during blocking TX wait) ---
-    using YieldCallback = void(*)();
-    void setYieldCallback(YieldCallback cb) { _yieldCb = cb; }
+
+    using YieldCallback = void (*)();
+
+    void setYieldCallback(YieldCallback cb) {
+        _yieldCb = cb;
+    }
 
     // --- Power ---
+
     void standby();
     void sleep();
 
     // --- Misc ---
+
     uint8_t random();
 
-private:
-    bool preInit();
-    void reset();
-    void writeRegister(uint16_t address, uint8_t value);
+  private:
+    bool    preInit();
+    void    reset();
+    void    writeRegister(uint16_t address, uint8_t value);
     uint8_t singleTransfer(uint8_t opcode, uint16_t address, uint8_t value);
-    void executeOpcode(uint8_t opcode, uint8_t* buffer, uint8_t size);
-    void executeOpcodeRead(uint8_t opcode, uint8_t* buffer, uint8_t size);
-    void writeBuffer(const uint8_t* buffer, size_t size);
-    bool waitOnBusy(unsigned long capMs = 100);
+    void    executeOpcode(uint8_t opcode, uint8_t *buffer, uint8_t size);
+    void    executeOpcodeRead(uint8_t opcode, uint8_t *buffer, uint8_t size);
+    void    writeBuffer(const uint8_t *buffer, size_t size);
+    bool    waitOnBusy(unsigned long capMs = 100);
 
     bool loraMode();
-    bool ensureLoRaMode(const char* context);
+    bool ensureLoRaMode(const char *context);
     void rxAntEnable();
     void calibrate();
     bool calibrate_image(uint32_t frequency);
@@ -117,13 +155,13 @@ private:
     void implicitHeaderMode();
     void handleLowDataRate();
 
-    void handleDio0Rise();
+    void                  handleDio0Rise();
     static void IRAM_ATTR onDio0Rise();
 
     SPISettings _spiSettings;
-    SPIClass*   _spiModem;
-    int _ss, _sclk, _mosi, _miso;
-    int _reset, _irq, _busy, _rxen;
+    SPIClass   *_spiModem;
+    int         _ss, _sclk, _mosi, _miso;
+    int         _reset, _irq, _busy, _rxen;
 
     uint32_t _frequency = 0;
     uint8_t  _sf = 0;
@@ -134,40 +172,42 @@ private:
     bool     _invertIq = false;
     long     _preambleLength = 0;
 
-    int  _packetIndex = 0;
-    int  _implicitHeaderMode = 0;
-    int  _payloadLength = 0;
-    int  _crcMode = 0;
-    int  _fifo_tx_addr_ptr = 0;
-    int  _fifo_rx_addr_ptr = 0;
+    int _packetIndex = 0;
+    int _implicitHeaderMode = 0;
+    int _payloadLength = 0;
+    int _crcMode = 0;
+    int _fifo_tx_addr_ptr = 0;
+    int _fifo_rx_addr_ptr = 0;
 
-    bool _preinitDone = false;
-    bool _radioOnline = false;
-    bool _tcxo = false;
-    bool _dio2_as_rf_switch = false;
-    uint8_t _imageCalBand = 0xFF;
+    bool     _preinitDone = false;
+    bool     _radioOnline = false;
+    bool     _tcxo = false;
+    bool     _dio2_as_rf_switch = false;
+    uint8_t  _imageCalBand = 0xFF;
     uint32_t _busyTimeouts = 0;
-    bool _rxActivityTracking = false;
+    bool     _rxActivityTracking = false;
     uint32_t _rxActivitySince = 0;
-    bool _txActive = false;
-    bool _txFailed = false;
-    bool _ioFailed = false;
-    bool _sleeping = false;
+    bool     _txActive = false;
+    bool     _txFailed = false;
+    bool     _ioFailed = false;
+    bool     _sleeping = false;
     uint32_t _txStartMs = 0;
-    uint32_t _txBudgetMs = 0;  // elapsed-form (millis()-wrap safe), never an absolute deadline
+    uint32_t _txBudgetMs = 0; // elapsed-form (millis()-wrap safe), never an absolute deadline
 
     uint8_t _packet[MAX_PACKET_SIZE] = {};
     void (*_onReceive)(int) = nullptr;
     YieldCallback _yieldCb = nullptr;
 
     unsigned long _preambleDetectedAt = 0;
-    long _loraPreambleTimeMs = 0;
-    long _loraHeaderTimeMs = 0;
-    float _loraSymbolTimeMs = 0;
+    long          _loraPreambleTimeMs = 0;
+    long          _loraHeaderTimeMs = 0;
+    float         _loraSymbolTimeMs = 0;
 
-    static SX1262* _instance;
+    static SX1262 *_instance;
 
-public:
+  public:
+
     // Interrupt-driven RX availability flag (set by DIO1 ISR)
+
     volatile bool packetAvailable = false;
 };

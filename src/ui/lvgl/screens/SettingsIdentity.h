@@ -3,6 +3,7 @@
 #include <cstdint>
 
 // Routing identities are independent of wording and category order.
+
 enum class SettingsCategoryId : uint8_t {
     None,
     LoRa,

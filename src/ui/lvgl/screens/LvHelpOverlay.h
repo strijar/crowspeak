@@ -8,9 +8,11 @@ class LvHelpOverlay {
     void create();
     void show();
     void hide();
+
     bool isVisible() const {
         return _visible;
     }
+
     void toggle();
     bool handleKey(const KeyEvent &event);
 

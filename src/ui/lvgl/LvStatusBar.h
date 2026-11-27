@@ -9,13 +9,16 @@ class LvStatusBar {
     void update();
 
     // Status setters
+
     void setLoRaOnline(bool online);
     void setBLEActive(bool active);
     void setBLEEnabled(bool enabled);
     void setWiFiActive(bool active);
     void setWiFiEnabled(bool enabled);
     void setTCPConnected(bool connected);
+
     // -1 = disabled/muted; 0 = yellow (idle); >0 = green (peers)
+
     void setAutoIfacePeers(int n);
     void setGPSFix(bool hasFix);
     void setBatteryPercent(int pct);
@@ -25,6 +28,7 @@ class LvStatusBar {
     void showToast(const char *msg, uint32_t durationMs = 1500);
 
     // Time display
+
     void setUse24Hour(bool use24h);
     void updateTime(); // Call at 1 Hz to refresh clock
 
@@ -58,6 +62,7 @@ class LvStatusBar {
     bool _use24h = false;
 
     // Battery
+
     int     _battPct = -1;
     uint8_t _battDisplay = 0;
     bool    _isCharging = false;

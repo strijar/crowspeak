@@ -6,6 +6,7 @@
 void LvNoticeOverlay::show(const char *title, const char *text, void (*dismissed)()) {
     if (_overlay)
         lv_obj_del(_overlay);
+
     _dismissed = dismissed;
     _overlay = lv_obj_create(lv_layer_top());
     lv_obj_add_style(_overlay, Style::noticeDialog, 0);
@@ -19,6 +20,7 @@ void LvNoticeOverlay::show(const char *title, const char *text, void (*dismissed
     lv_obj_add_event_cb(_overlay, [](lv_event_t *e) { static_cast<LvNoticeOverlay *>(lv_event_get_user_data(e))->hide(); }, LV_EVENT_CLICKED, this);
 
     lv_obj_t *overlayCaption2 = lv_label_create(_overlay);
+
     lv_obj_add_style(overlayCaption2, Style::fullWidth, 0);
     lv_label_set_long_mode(overlayCaption2, LV_LABEL_LONG_WRAP);
     lv_obj_add_style(overlayCaption2, Style::fontBody, 0);
@@ -26,6 +28,7 @@ void LvNoticeOverlay::show(const char *title, const char *text, void (*dismissed
     lv_label_set_text(overlayCaption2, title);
 
     lv_obj_t *overlayCaption = lv_label_create(_overlay);
+
     lv_obj_add_style(overlayCaption, Style::fullWidth, 0);
     lv_label_set_long_mode(overlayCaption, LV_LABEL_LONG_WRAP);
     lv_obj_add_style(overlayCaption, Style::fontBody, 0);
@@ -58,10 +61,13 @@ void LvNoticeOverlay::show(const char *title, const char *text, void (*dismissed
 void LvNoticeOverlay::hide() {
     if (!_visible)
         return;
+
     // A tap closes the notice from its own event; deletion waits for LVGL.
+
     lv_obj_del_async(_overlay);
     _overlay = nullptr;
     _visible = false;
+
     if (_dismissed)
         _dismissed();
 }
@@ -69,7 +75,9 @@ void LvNoticeOverlay::hide() {
 bool LvNoticeOverlay::handleKey(const KeyEvent &event) {
     if (!_visible)
         return false;
+
     if (!event.repeat)
         hide();
+
     return true;
 }

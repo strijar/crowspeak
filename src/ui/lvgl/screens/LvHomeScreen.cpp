@@ -11,6 +11,7 @@ namespace {
 void makeFocusable(lv_obj_t *obj) {
     if (!obj)
         return;
+
     {
         lv_obj_remove_style(obj, Style::buttonFocusedColor, LV_STATE_FOCUSED);
         lv_obj_add_style(obj, Style::buttonFocusedColor, LV_STATE_FOCUSED);
@@ -19,27 +20,37 @@ void makeFocusable(lv_obj_t *obj) {
         lv_obj_remove_style(obj, Style::buttonFocused, LV_STATE_FOCUSED);
         lv_obj_add_style(obj, Style::buttonFocused, LV_STATE_FOCUSED);
     }
+
 #if HAS_TOUCH
+
     // LVGL also assigns keypad focus during automatic group registration.
     // On touch boards, paint a ring only for actual key/trackball navigation.
+
     lv_obj_add_event_cb(obj, [](lv_event_t *event) {
         const auto code = lv_event_get_code(event);
+
         if (code != LV_EVENT_FOCUSED && code != LV_EVENT_PRESSED) return;
+
         auto* input = lv_indev_get_act();
         const bool touch = input && lv_indev_get_type(input) == LV_INDEV_TYPE_POINTER;
+
         if ((code == LV_EVENT_FOCUSED && !input) || touch) {
             auto* target = lv_event_get_target(event);
             auto* focused = lv_group_get_focused(static_cast<lv_group_t*>(lv_obj_get_group(target)));
+
             if (focused) lv_obj_clear_state(focused, LV_STATE_FOCUSED | LV_STATE_FOCUS_KEY);
+
             lv_obj_clear_state(target, LV_STATE_FOCUSED | LV_STATE_FOCUS_KEY);
         } }, LV_EVENT_ALL, nullptr);
 #endif
+
     lv_group_add_obj(LvInput::group(), obj);
 }
 
 void makeClickable(lv_obj_t *obj, void (*cb)(lv_event_t *), void *userData) {
     if (!obj)
         return;
+
     lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
     makeFocusable(obj);
     lv_obj_add_event_cb(obj, cb, LV_EVENT_CLICKED, userData);
@@ -50,11 +61,13 @@ bool tcpConfigured(const UserSettings &settings) {
         if (!ep.host.isEmpty() && ep.autoConnect)
             return true;
     }
+
     return false;
 }
 
 void formatAge(unsigned long elapsedMs, char *out, size_t len) {
     unsigned long sec = elapsedMs / 1000;
+
     if (sec < 60) {
         snprintf(out, len, "%lus ago", sec);
     } else if (sec < 3600) {
@@ -89,6 +102,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
     lv_obj_clear_flag(_identityPanel, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
 
     lv_obj_t *rail = lv_obj_create(_identityPanel);
+
     lv_obj_add_style(rail, Style::identityAccent, 0);
 
     lv_obj_add_style(rail, Style::barIndicatorColor, 0);
@@ -96,10 +110,15 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
     lv_obj_clear_flag(rail, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
 
     lv_style_value_t avatarWidth;
+
     lv_style_get_prop(Style::identityAvatar, LV_STYLE_WIDTH, &avatarWidth);
+
     const lv_coord_t kAvatarSize = avatarWidth.num;
+
     _avatarBuffer.assign(LxmFaceAvatar::bufferSize(kAvatarSize), 0);
+
     LxmFaceAvatar::View avatar;
+
     avatar.box = lv_obj_create(_identityPanel);
     lv_obj_add_style(avatar.box, Style::identityAvatar, 0);
     lv_obj_add_style(avatar.box, Style::avatarFrame, 0);
@@ -174,6 +193,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
     lv_obj_clear_flag(_chipLora, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
 
     lv_obj_t *chipLoraCaption = lv_label_create(_chipLora);
+
     lv_obj_add_style(chipLoraCaption, Style::tileCaption, 0);
 
     lv_label_set_long_mode(chipLoraCaption, LV_LABEL_LONG_CLIP);
@@ -193,6 +213,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
 
     makeClickable(_chipLora, [](lv_event_t *e) {
         auto* self = (LvHomeScreen*)lv_event_get_user_data(e);
+
         self->toggleLora(); }, this);
 
     _chipTcp = lv_obj_create(parent);
@@ -206,6 +227,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
     lv_obj_clear_flag(_chipTcp, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
 
     lv_obj_t *chipTcpCaption = lv_label_create(_chipTcp);
+
     lv_obj_add_style(chipTcpCaption, Style::tileCaption, 0);
 
     lv_label_set_long_mode(chipTcpCaption, LV_LABEL_LONG_CLIP);
@@ -225,6 +247,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
 
     makeClickable(_chipTcp, [](lv_event_t *e) {
         auto* self = (LvHomeScreen*)lv_event_get_user_data(e);
+
         self->toggleTcp(); }, this);
 
     _chipWifi = lv_obj_create(parent);
@@ -238,6 +261,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
     lv_obj_clear_flag(_chipWifi, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
 
     lv_obj_t *chipWifiCaption = lv_label_create(_chipWifi);
+
     lv_obj_add_style(chipWifiCaption, Style::tileCaption, 0);
 
     lv_label_set_long_mode(chipWifiCaption, LV_LABEL_LONG_CLIP);
@@ -257,6 +281,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
 
     makeClickable(_chipWifi, [](lv_event_t *e) {
         auto* self = (LvHomeScreen*)lv_event_get_user_data(e);
+
         self->toggleWiFi(); }, this);
 
     _statNodes = lv_obj_create(parent);
@@ -270,6 +295,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
     lv_obj_clear_flag(_statNodes, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
 
     lv_obj_t *statNodesCaption = lv_label_create(_statNodes);
+
     lv_obj_add_style(statNodesCaption, Style::tileCaption, 0);
 
     lv_label_set_long_mode(statNodesCaption, LV_LABEL_LONG_CLIP);
@@ -289,6 +315,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
 
     makeClickable(_statNodes, [](lv_event_t *e) {
         auto* self = (LvHomeScreen*)lv_event_get_user_data(e);
+
         self->openPeers(); }, this);
 
     _statPaths = lv_obj_create(parent);
@@ -302,6 +329,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
     lv_obj_clear_flag(_statPaths, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
 
     lv_obj_t *statPathsCaption = lv_label_create(_statPaths);
+
     lv_obj_add_style(statPathsCaption, Style::tileCaption, 0);
 
     lv_label_set_long_mode(statPathsCaption, LV_LABEL_LONG_CLIP);
@@ -321,6 +349,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
 
     makeClickable(_statPaths, [](lv_event_t *e) {
         auto* self = (LvHomeScreen*)lv_event_get_user_data(e);
+
         self->toggleAudio(); }, this);
 
     _statLinks = lv_obj_create(parent);
@@ -334,6 +363,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
     lv_obj_clear_flag(_statLinks, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
 
     lv_obj_t *statLinksCaption = lv_label_create(_statLinks);
+
     lv_obj_add_style(statLinksCaption, Style::summaryCaption, 0);
 
     lv_label_set_long_mode(statLinksCaption, LV_LABEL_LONG_CLIP);
@@ -355,16 +385,19 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
 
     makeClickable(_statLinks, [](lv_event_t *e) {
         auto* self = (LvHomeScreen*)lv_event_get_user_data(e);
+
         self->toggleGPS(); }, this);
 
     // AUDIO/GPS ON/OFF values match the chip-row typography; the 14pt stat font
     // stays for numeric values (PEERS). Donors rendered these in the stat font.
+
     lv_obj_add_style(_lblPaths, Style::fontBody, 0);
     lv_obj_add_style(_lblPaths, Style::tileStatePosition, 0);
     lv_obj_add_style(_lblLinks, Style::fontBody, 0);
     lv_obj_add_style(_lblLinks, Style::tileStatePosition, 0);
 
     lv_obj_t *obj2 = lv_obj_create(parent);
+
     lv_obj_add_style(obj2, Style::summaryFooter, 0);
 
     lv_obj_add_style(obj2, Style::bgElevated, 0);
@@ -376,6 +409,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
     lv_obj_t *footer = obj2;
 
     lv_obj_t *footerCaption2 = lv_label_create(footer);
+
     lv_obj_add_style(footerCaption2, Style::footerSummary, 0);
 
     lv_label_set_long_mode(footerCaption2, LV_LABEL_LONG_CLIP);
@@ -388,6 +422,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
     lv_label_set_long_mode(_lblSummary, LV_LABEL_LONG_DOT);
 
     lv_obj_t *footerCaption = lv_label_create(footer);
+
     lv_obj_add_style(footerCaption, Style::footerAge, 0);
 
     lv_label_set_long_mode(footerCaption, LV_LABEL_LONG_CLIP);
@@ -419,6 +454,7 @@ void LvHomeScreen::createUI(lv_obj_t *parent) {
     makeFocusable(_btnAnnounce);
     lv_obj_add_event_cb(_btnAnnounce, [](lv_event_t *e) {
         auto* self = (LvHomeScreen*)lv_event_get_user_data(e);
+
         if (self->_announceCb) self->_announceCb(); }, LV_EVENT_CLICKED, this);
 
     _lastRefreshMs = 0;
@@ -432,12 +468,16 @@ void LvHomeScreen::onEnter() {
     _lastUptime = ULONG_MAX;
     _lastHeap = UINT32_MAX;
     _avatarSeed = "";
+
 #if !HAS_TOUCH
+
     // Logical focus on the action button; the ring only paints once the user
     // enters the screen (navbar-mode suppression lifts in main.cpp)
+
     if (_btnAnnounce)
         LvInput::focusObj(_btnAnnounce);
 #endif
+
     refreshUI();
 }
 
@@ -447,12 +487,15 @@ void LvHomeScreen::refreshUI() {
 
     unsigned long now = millis();
     bool          force = (_lastUptime == ULONG_MAX || _lastHeap == UINT32_MAX);
+
     if (!force && (now - _lastRefreshMs) < 1000)
         return;
+
     _lastRefreshMs = now;
 
     unsigned long upMins = now / 60000;
     uint32_t      heap = ESP.getFreeHeap() / 1024;
+
     _lastUptime = upMins;
     _lastHeap = heap;
 
@@ -464,32 +507,39 @@ void LvHomeScreen::refreshUI() {
         DEVICE_NAME,
         fallback
     );
+
     lv_label_set_text(_lblName, displayName.c_str());
 
     String avatarSeed = displayName;
 
     if (_backend) {
         String dh = _backend->destinationHashHex();
+
         if (!dh.isEmpty() && dh != "unknown")
             avatarSeed = dh;
+
         // Narrow panel: truncate; wide panel shows the full 32-hex LXMF addr
 
         lv_label_set_text_fmt(_lblId, "LXMF %s", dh.c_str());
 
         String ih = _backend->identityHash();
+
         if (ih.length() > 14)
             ih = ih.substring(0, 14);
+
         lv_label_set_text_fmt(_lblIdentity, "ID %s", ih.c_str());
     } else {
         lv_label_set_text(_lblId, "LXMF ----");
         lv_label_set_text(_lblIdentity, "ID ----");
     }
+
     renderAvatar(avatarSeed);
 
     bool loraRuntimeUp = _service && _service->status().lora;
     bool loraEnabled = _cfg ? _cfg->settings().loraEnabled : loraRuntimeUp;
     bool tcpUp = false;
     int  tcpClientCount = 0;
+
     if (_service)
         tcpUp = _service->status().tcpUp;
 
@@ -519,20 +569,24 @@ void LvHomeScreen::refreshUI() {
                 {
                     for (auto *tone : Style::bgTones)
                         lv_obj_remove_style(_chipLora, tone, 0);
+
                     lv_obj_add_style(_chipLora, Style::bgTones[bg], 0);
                 }
                 {
                     for (auto *tone : Style::borderTones)
                         lv_obj_remove_style(_chipLora, tone, 0);
+
                     lv_obj_add_style(_chipLora, Style::borderTones[border], 0);
                 }
             }
         }
+
         if (_lblLoraState) {
             lv_label_set_text(_lblLoraState, (loraEnabled ? "ON" : "OFF"));
             {
                 for (auto *tone : Style::textTones)
                     lv_obj_remove_style(_lblLoraState, tone, 0);
+
                 lv_obj_add_style(_lblLoraState, Style::textTones[color], 0);
             }
         }
@@ -556,26 +610,32 @@ void LvHomeScreen::refreshUI() {
                 {
                     for (auto *tone : Style::bgTones)
                         lv_obj_remove_style(_chipTcp, tone, 0);
+
                     lv_obj_add_style(_chipTcp, Style::bgTones[bg], 0);
                 }
                 {
                     for (auto *tone : Style::borderTones)
                         lv_obj_remove_style(_chipTcp, tone, 0);
+
                     lv_obj_add_style(_chipTcp, Style::borderTones[border], 0);
                 }
             }
         }
+
         if (_lblTcpState) {
             lv_label_set_text(_lblTcpState, (tcpEnabled ? "ON" : "OFF"));
             {
                 for (auto *tone : Style::textTones)
                     lv_obj_remove_style(_lblTcpState, tone, 0);
+
                 lv_obj_add_style(_lblTcpState, Style::textTones[color], 0);
             }
         }
     }
+
     // LORA-pattern state rule (donor used runtime-only active): config OFF never
     // renders green; any config/runtime mismatch shows the warning tone.
+
     {
         uint32_t color = Style::TEXT_MUTED;
         uint32_t bg = Style::BG_ELEVATED;
@@ -595,20 +655,24 @@ void LvHomeScreen::refreshUI() {
                 {
                     for (auto *tone : Style::bgTones)
                         lv_obj_remove_style(_chipWifi, tone, 0);
+
                     lv_obj_add_style(_chipWifi, Style::bgTones[bg], 0);
                 }
                 {
                     for (auto *tone : Style::borderTones)
                         lv_obj_remove_style(_chipWifi, tone, 0);
+
                     lv_obj_add_style(_chipWifi, Style::borderTones[border], 0);
                 }
             }
         }
+
         if (_lblWifiState) {
             lv_label_set_text(_lblWifiState, (wifiEnabled ? "ON" : "OFF"));
             {
                 for (auto *tone : Style::textTones)
                     lv_obj_remove_style(_lblWifiState, tone, 0);
+
                 lv_obj_add_style(_lblWifiState, Style::textTones[color], 0);
             }
         }
@@ -625,11 +689,13 @@ void LvHomeScreen::refreshUI() {
                 {
                     for (auto *tone : Style::bgTones)
                         lv_obj_remove_style(_identityPanel, tone, 0);
+
                     lv_obj_add_style(_identityPanel, Style::bgTones[(Style::BG_ELEVATED)], 0);
                 }
                 {
                     for (auto *tone : Style::borderTones)
                         lv_obj_remove_style(_identityPanel, tone, 0);
+
                     lv_obj_add_style(_identityPanel, Style::borderTones[(Style::PRIMARY)], 0);
                 }
             }
@@ -645,11 +711,13 @@ void LvHomeScreen::refreshUI() {
                 {
                     for (auto *tone : Style::bgTones)
                         lv_obj_remove_style(_identityPanel, tone, 0);
+
                     lv_obj_add_style(_identityPanel, Style::bgTones[(Style::BG_ELEVATED)], 0);
                 }
                 {
                     for (auto *tone : Style::borderTones)
                         lv_obj_remove_style(_identityPanel, tone, 0);
+
                     lv_obj_add_style(_identityPanel, Style::borderTones[(Style::WARNING_CLR)], 0);
                 }
             }
@@ -665,11 +733,13 @@ void LvHomeScreen::refreshUI() {
                 {
                     for (auto *tone : Style::bgTones)
                         lv_obj_remove_style(_identityPanel, tone, 0);
+
                     lv_obj_add_style(_identityPanel, Style::bgTones[(Style::BG_ELEVATED)], 0);
                 }
                 {
                     for (auto *tone : Style::borderTones)
                         lv_obj_remove_style(_identityPanel, tone, 0);
+
                     lv_obj_add_style(_identityPanel, Style::borderTones[(Style::BORDER)], 0);
                 }
             }
@@ -677,13 +747,16 @@ void LvHomeScreen::refreshUI() {
     }
 
     int online = 0;
+
     if (_am) {
         online = _am->nodeCount();
     }
+
     lv_label_set_text_fmt(_lblNodes, "%d", online);
     {
         for (auto *tone : Style::textTones)
             lv_obj_remove_style(_lblNodes, tone, 0);
+
         lv_obj_add_style(_lblNodes, Style::textTones[online > 0 ? Style::ACCENT : Style::TEXT_SECONDARY], 0);
     }
     {
@@ -691,21 +764,25 @@ void LvHomeScreen::refreshUI() {
             {
                 for (auto *tone : Style::bgTones)
                     lv_obj_remove_style(_statNodes, tone, 0);
+
                 lv_obj_add_style(_statNodes, Style::bgTones[(online > 0 ? Style::PRIMARY_SUBTLE : Style::BG_ELEVATED)], 0);
             }
             {
                 for (auto *tone : Style::borderTones)
                     lv_obj_remove_style(_statNodes, tone, 0);
+
                 lv_obj_add_style(_statNodes, Style::borderTones[(online > 0 ? Style::PRIMARY : Style::BORDER)], 0);
             }
         }
     }
 
     bool audioOn = !_cfg || _cfg->settings().audioEnabled;
+
     lv_label_set_text(_lblPaths, audioOn ? "ON" : "OFF");
     {
         for (auto *tone : Style::textTones)
             lv_obj_remove_style(_lblPaths, tone, 0);
+
         lv_obj_add_style(_lblPaths, Style::textTones[audioOn ? Style::SUCCESS : Style::TEXT_MUTED], 0);
     }
     {
@@ -713,11 +790,13 @@ void LvHomeScreen::refreshUI() {
             {
                 for (auto *tone : Style::bgTones)
                     lv_obj_remove_style(_statPaths, tone, 0);
+
                 lv_obj_add_style(_statPaths, Style::bgTones[(audioOn ? Style::PRIMARY_SUBTLE : Style::BG_ELEVATED)], 0);
             }
             {
                 for (auto *tone : Style::borderTones)
                     lv_obj_remove_style(_statPaths, tone, 0);
+
                 lv_obj_add_style(_statPaths, Style::borderTones[(audioOn ? Style::PRIMARY : Style::BORDER)], 0);
             }
         }
@@ -728,10 +807,12 @@ void LvHomeScreen::refreshUI() {
 #else
     bool gpsOn = false;
 #endif
+
     lv_label_set_text(_lblLinks, gpsOn ? "ON" : "OFF");
     {
         for (auto *tone : Style::textTones)
             lv_obj_remove_style(_lblLinks, tone, 0);
+
         lv_obj_add_style(_lblLinks, Style::textTones[gpsOn ? Style::SUCCESS : Style::TEXT_MUTED], 0);
     }
     {
@@ -739,11 +820,13 @@ void LvHomeScreen::refreshUI() {
             {
                 for (auto *tone : Style::bgTones)
                     lv_obj_remove_style(_statLinks, tone, 0);
+
                 lv_obj_add_style(_statLinks, Style::bgTones[(gpsOn ? Style::PRIMARY_SUBTLE : Style::BG_ELEVATED)], 0);
             }
             {
                 for (auto *tone : Style::borderTones)
                     lv_obj_remove_style(_statLinks, tone, 0);
+
                 lv_obj_add_style(_statLinks, Style::borderTones[(gpsOn ? Style::PRIMARY : Style::BORDER)], 0);
             }
         }
@@ -789,6 +872,7 @@ void LvHomeScreen::refreshUI() {
 
     if (_backend && _backend->lastAnnounceTime() > 0) {
         char age[16];
+
         formatAge(now - _backend->lastAnnounceTime(), age, sizeof(age));
         lv_label_set_text_fmt(_lblLastAnnounce, "Announced: %s", age);
     } else {
@@ -799,64 +883,78 @@ void LvHomeScreen::refreshUI() {
 bool LvHomeScreen::handleKey(const KeyEvent &event) {
     if (event.enter || event.character == '\n' || event.character == '\r') {
         lv_obj_t *focused = lv_group_get_focused(LvInput::group());
+
         if (focused == _statPaths) {
             toggleAudio();
             return true;
         }
+
         if (focused == _chipLora) {
             toggleLora();
             return true;
         }
+
         if (focused == _chipTcp) {
             toggleTcp();
             return true;
         }
+
         if (focused == _chipWifi) {
             toggleWiFi();
             return true;
         }
+
         if (focused == _statLinks) {
             toggleGPS();
             return true;
         }
+
         if (focused == _statNodes) {
             openPeers();
             return true;
         }
+
         if (_announceCb)
             _announceCb();
+
         return true;
     }
+
     return false;
 }
 
 void LvHomeScreen::toggleAudio() {
     if (_audioToggleCb)
         _audioToggleCb();
+
     forceRefresh();
 }
 
 void LvHomeScreen::toggleLora() {
     if (_loraToggleCb)
         _loraToggleCb();
+
     forceRefresh();
 }
 
 void LvHomeScreen::toggleTcp() {
     if (_tcpToggleCb)
         _tcpToggleCb();
+
     forceRefresh();
 }
 
 void LvHomeScreen::toggleWiFi() {
     if (_wifiToggleCb)
         _wifiToggleCb();
+
     forceRefresh();
 }
 
 void LvHomeScreen::toggleGPS() {
     if (_gpsToggleCb)
         _gpsToggleCb();
+
     forceRefresh();
 }
 
@@ -875,6 +973,7 @@ void LvHomeScreen::forceRefresh() {
 void LvHomeScreen::renderAvatar(const String &seed) {
     if (seed.isEmpty() || seed == _avatarSeed || !_avatarCanvas)
         return;
+
     if (LxmFaceAvatar::render(_avatarCanvas, seed)) {
         _avatarSeed = seed;
     }

@@ -4,18 +4,22 @@
 #include <stdint.h>
 
 // Forward-declare custom rsDeck fonts for LV_FONT_DEFAULT
+
 typedef struct _lv_font_t lv_font_t;
 extern const lv_font_t    lv_font_rsdeck_14;
 extern const lv_font_t    lv_font_crowpanel_22;
 
 // Color depth: 16-bit RGB565
+
 #define LV_COLOR_DEPTH 16
 
 // CRITICAL: Byte-swap for LovyanGFX + ST7789V
 // Without this, colors appear pixelated/glitchy
+
 #define LV_COLOR_16_SWAP 0
 
 // Shared UI owner enforces the LVGL ceiling and PSRAM admission reserve.
+
 #define LV_MEM_CUSTOM                  1
 #define LV_MEM_CUSTOM_INCLUDE          "LvMemory.h"
 #define LV_MEM_CUSTOM_ALLOC(size)      handheld_lvgl_alloc(size)
@@ -23,31 +27,37 @@ extern const lv_font_t    lv_font_crowpanel_22;
 #define LV_MEM_CUSTOM_REALLOC(p, size) handheld_lvgl_realloc(p, size)
 
 // Fail visibly without reentering a partially updated widget tree.
+
 #define LV_USE_ASSERT_MALLOC      1
 #define LV_ASSERT_HANDLER_INCLUDE "LvFailure.h"
 #define LV_ASSERT_HANDLER         handheld_lvgl_fail();
 
 // Tick: custom (provided by main loop)
+
 #define LV_TICK_CUSTOM               1
 #define LV_TICK_CUSTOM_INCLUDE       "Arduino.h"
 #define LV_TICK_CUSTOM_SYS_TIME_EXPR (millis())
 
 // Display
+
 #define LV_HOR_RES_MAX 320
 #define LV_VER_RES_MAX 240
 #define LV_DPI_DEF     130
 
 // Logging (enabled temporarily for debug)
+
 #define LV_USE_LOG    1
 #define LV_LOG_LEVEL  LV_LOG_LEVEL_WARN
 #define LV_LOG_PRINTF 1
 
 // Theme — disabled; we use the static Style.cpp property tables.
 // The default theme's blue focus outline conflicts with our green design.
+
 #define LV_USE_THEME_DEFAULT  0
 #define LV_THEME_DEFAULT_DARK 0
 
 // Fonts - built-in (only 16 still used for titles; 10/12/14 replaced by custom rsDeck fonts)
+
 #define LV_FONT_MONTSERRAT_10 0
 #define LV_FONT_MONTSERRAT_12 1 // Delivery-status check glyphs in LvMessageView
 #define LV_FONT_MONTSERRAT_14 0
@@ -56,6 +66,7 @@ extern const lv_font_t    lv_font_crowpanel_22;
 #define LV_FONT_DEFAULT       &lv_font_crowpanel_22
 
 // Widgets — only enable what we actually use
+
 #define LV_USE_LABEL     1
 #define LV_USE_BTN       1
 #define LV_USE_BTNMATRIX 1 // Required by LVGL calendar/msgbox internals
@@ -80,13 +91,16 @@ extern const lv_font_t    lv_font_crowpanel_22;
 #define LV_USE_QRCODE    1
 
 // Layouts
+
 #define LV_USE_FLEX 1
 #define LV_USE_GRID 1
 
 // Animations
+
 #define LV_USE_ANIMIMG 0
 
 // OS
+
 #define LV_USE_OS LV_OS_NONE
 
 #endif // LV_CONF_H
