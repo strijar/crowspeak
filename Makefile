@@ -33,18 +33,19 @@ source-check:
 build-standalone:
 	$(PYTHON) -m platformio run -e $(STANDALONE_ENV)
 ui-check:
-	$(PYTHON) tools/check_ui_styles.py
+	$(PYTHON) tools/check_ui_styles.py --resolution 800x480
+	$(PYTHON) tools/check_ui_styles.py --resolution 480x320
 check: build-standalone
 	$(PYTHON) tools/check_image_fit.py --device $(DEVICE) --standalone .pio/build/$(STANDALONE_ENV)/firmware.bin
 check-all: check
 standalone-image: check
 	mkdir -p $(BUILD_DIR)
-	cp .pio/build/$(STANDALONE_ENV)/crowpanel-standalone-factory.bin $(BUILD_DIR)/crowpanel-standalone.bin
+	cp .pio/build/$(STANDALONE_ENV)/$(DEVICE)-standalone-factory.bin $(BUILD_DIR)/$(DEVICE)-standalone.bin
 bundle: standalone-image
 package: standalone-image
 	mkdir -p $(DIST_DIR)
-	$(PYTHON) tools/package_merged_zip.py --image $(BUILD_DIR)/crowpanel-standalone.bin --name crowpanel-standalone --device $(DEVICE) --package standalone --flash-size 16MB --output $(DIST_DIR)/crowpanel-standalone.zip
-	cp $(BUILD_DIR)/crowpanel-standalone.bin $(DIST_DIR)/crowpanel-standalone.bin
+	$(PYTHON) tools/package_merged_zip.py --image $(BUILD_DIR)/$(DEVICE)-standalone.bin --name $(DEVICE)-standalone --device $(DEVICE) --package standalone --flash-size 16MB --output $(DIST_DIR)/$(DEVICE)-standalone.zip
+	cp $(BUILD_DIR)/$(DEVICE)-standalone.bin $(DIST_DIR)/$(DEVICE)-standalone.bin
 package-all: package
 protocol-check: source-check
 	cd protocol && cargo fmt --all -- --check
@@ -54,7 +55,7 @@ protocol-check: source-check
 software-check: protocol-check check-all
 release: package
 flash: bundle
-	$(PYTHON) -m esptool --chip esp32s3 --port $(PORT) --baud $(UPLOAD_BAUD) --before default_reset --after hard_reset write-flash 0x0 $(BUILD_DIR)/crowpanel-standalone.bin
+	$(PYTHON) -m esptool --chip esp32s3 --port $(PORT) --baud $(UPLOAD_BAUD) --before default_reset --after hard_reset write-flash 0x0 $(BUILD_DIR)/$(DEVICE)-standalone.bin
 monitor: bundle
 	$(PYTHON) -m platformio device monitor --port $(PORT) --baud $(UPLOAD_BAUD)
 clean:

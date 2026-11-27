@@ -212,6 +212,7 @@ void show(const char *title, const char *initial, size_t maxBytes, Accept accept
 
     lv_label_set_text(label, title);
     lv_obj_add_style(label, Style::titleInset, 0);
+
     editor = lv_textarea_create(overlay);
     lv_obj_add_style(editor, Style::keyboardEditor, 0);
     lv_obj_add_style(editor, Style::fontTitle, 0);
@@ -230,8 +231,10 @@ void show(const char *title, const char *initial, size_t maxBytes, Accept accept
 
     lv_textarea_set_text(editor, handheld::utf8::prefix(initial ? initial : "", limit).c_str());
     lv_textarea_set_cursor_pos(editor, LV_TEXTAREA_CURSOR_LAST);
+
     hint = lv_label_create(overlay);
     lv_obj_add_style(hint, Style::keyboardHint, 0);
+
     keys = lv_obj_create(overlay);
     lv_obj_add_style(keys, Style::keyboardRows, 0);
 
@@ -266,6 +269,7 @@ void show(const char *title, const char *initial, size_t maxBytes, Accept accept
 
   if(generation==current && ok) close();
   else if(generation==current) lv_label_set_text(hint,"Unable to apply value. Check input and retry."); }, LV_EVENT_CLICKED, nullptr);
+
     layout();
 }
 
@@ -301,6 +305,7 @@ void choose(const char *title, const std::vector<std::string> &values, size_t se
     auto *list = lv_obj_create(overlay);
 
     lv_obj_add_style(list, Style::choiceList, 0);
+    lv_obj_set_scroll_dir(list, LV_DIR_VER);
 
     for (size_t i = 0; i < values.size(); ++i) {
         auto *b = lv_btn_create(list);
@@ -320,6 +325,13 @@ void choose(const char *title, const std::vector<std::string> &values, size_t se
 
         lv_label_set_text(text, values[i].c_str());
         lv_obj_add_style(text, Style::centered, 0);
+    }
+
+    // Keep the current value visible even when the list exceeds the viewport.
+
+    if (selected < values.size()) {
+        lv_obj_update_layout(list);
+        lv_obj_scroll_to_view(lv_obj_get_child(list, selected), LV_ANIM_OFF);
     }
 
     auto *cancel = lv_btn_create(overlay);

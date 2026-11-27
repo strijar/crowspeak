@@ -14,7 +14,7 @@ namespace {
 
 LGFX_Board *panel = nullptr;
 
-bool        command(uint8_t value) {
+bool command(uint8_t value) {
     Wire.beginTransmission(0x30);
     Wire.write(value);
     return Wire.endTransmission() == 0;
@@ -35,6 +35,28 @@ void flush(lv_disp_drv_t *driver, const lv_area_t *area, lv_color_t *pixels) {
 bool Display::begin() {
     delay(50);
 
+#if defined(RSCROWPANEL_35)
+    pinMode(TFT_BACKLIGHT, OUTPUT);
+    digitalWrite(TFT_BACKLIGHT, LOW);
+
+    if (!ledcAttach(TFT_BACKLIGHT, 5000, 8))
+        return false;
+
+    // Select GT911 address 0x14 during reset, then release INT for polling.
+
+    pinMode(TOUCH_RST, OUTPUT);
+    digitalWrite(TOUCH_RST, LOW);
+    pinMode(TOUCH_INT, OUTPUT);
+    digitalWrite(TOUCH_INT, HIGH);
+    delay(10);
+    digitalWrite(TOUCH_RST, HIGH);
+    delay(10);
+    pinMode(TOUCH_INT, INPUT);
+    delay(50);
+
+    if (!present(TOUCH_I2C_ADDR_1) && !present(TOUCH_I2C_ADDR_2))
+        return false;
+#else
     bool ready = false;
 
     for (unsigned attempt = 0; attempt < 5; ++attempt) {
@@ -58,12 +80,20 @@ bool Display::begin() {
 
     command(245); // V1.2/V1.3 inverted backlight, keep dark during framebuffer setup.
 
+#endif
+
     if (!_gfx.init())
         return false;
 
     _gfx.setRotation(0);
     _gfx.fillScreen(TFT_BLACK);
+
+#if defined(RSCROWPANEL_35)
+    Serial.println("[CROW] SPI ILI9488 480x320, GT911 ready");
+#else
     Serial.printf("[CROW] RGB 800x480, SRAM bounce buffers (2 x %u lines), PSRAM 120 MHz, GT911 ready\n", unsigned(CrowPanelRgbBus::BounceLines));
+#endif
+
     return true;
 }
 
@@ -108,11 +138,20 @@ bool Display::beginLVGL() {
 
 void Display::setBrightness(uint8_t level) {
     _brightness = level;
+
+#if defined(RSCROWPANEL_35)
+    ledcWrite(TFT_BACKLIGHT, level);
+#else
     command(level ? uint8_t(244 - (uint32_t(level) * 244 / 255)) : 245);
+#endif
 }
 
 void Display::sleep() {
+#if defined(RSCROWPANEL_35)
+    ledcWrite(TFT_BACKLIGHT, 0);
+#else
     command(245);
+#endif
 }
 
 void Display::wakeup() {

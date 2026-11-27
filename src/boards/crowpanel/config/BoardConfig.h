@@ -2,7 +2,12 @@
 
 #include "config/FirmwareVersion.h"
 
-#define BOARD_COMPONENT_ID         "crowpanel"
+#if defined(RSCROWPANEL_35)
+#define BOARD_COMPONENT_ID "crowpanel35"
+#else
+#define BOARD_COMPONENT_ID "crowpanel"
+#endif
+
 #define BOARD_BOOT_NAMESPACE       "crowpanel"
 #define DEVICE_NAME                "CrowPanel"
 #define DEVICE_AP_PREFIX           "crowpanel"
@@ -45,17 +50,28 @@
 #define SD_PATH_IMPORT_ID       "/crowpanel/identity/import.key"
 #define SD_PATH_TRANSPORT       "/crowpanel/transport"
 
-// Elecrow Advance 5-inch V1.2/V1.3, manufacturer SX1262 module.
+// Elecrow Advance 5-inch V1.2/V1.3 and 3.5-inch, manufacturer SX1262 module.
 // Select wireless expansion on the physical switches. No SD or audio pins driven.
 
-#define SPI_SCK                 5
-#define SPI_MISO                4
-#define SPI_MOSI                6
+#if defined(RSCROWPANEL_35)
+#define SPI_SCK   10
+#define SPI_MISO  9
+#define SPI_MOSI  3
+#define LORA_CS   0
+#define LORA_IRQ  1
+#define LORA_RST  2
+#define LORA_BUSY 46
+#else
+#define SPI_SCK   5
+#define SPI_MISO  4
+#define SPI_MOSI  6
+#define LORA_CS   8
+#define LORA_IRQ  20
+#define LORA_RST  19
+#define LORA_BUSY 2
+#endif
+
 #define SPI_FREQUENCY           8000000
-#define LORA_CS                 8
-#define LORA_IRQ                20
-#define LORA_RST                19
-#define LORA_BUSY               2
 #define LORA_RXEN               -1
 #define LORA_TXEN               -1
 #define LORA_HAS_TCXO           true
@@ -73,10 +89,25 @@
 #define I2C_SDA                 15
 #define I2C_SCL                 16
 #define I2C_FREQUENCY           400000
-#define TOUCH_INT               1
-#define TOUCH_I2C_ADDR_1        0x5D
-#define TOUCH_I2C_ADDR_2        0x14
-#define TFT_WIDTH               800
-#define TFT_HEIGHT              480
-#define TFT_ROTATION            0
-#define SD_CS                   -1
+
+#if defined(RSCROWPANEL_35)
+#define TOUCH_INT     47
+#define TOUCH_RST     48
+#define TFT_BACKLIGHT 38
+#else
+#define TOUCH_INT 1
+#endif
+
+#define TOUCH_I2C_ADDR_1 0x5D
+#define TOUCH_I2C_ADDR_2 0x14
+
+#if defined(RSCROWPANEL_35)
+#define TFT_WIDTH  480
+#define TFT_HEIGHT 320
+#else
+#define TFT_WIDTH  800
+#define TFT_HEIGHT 480
+#endif
+
+#define TFT_ROTATION 0
+#define SD_CS        -1

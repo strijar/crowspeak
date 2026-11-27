@@ -114,6 +114,17 @@ bool TouchInput::readGT911() {
     _y |= Wire.read() << 8;
     Wire.read();
     Wire.read();
+
+#if defined(RSCROWPANEL_35)
+
+    // Match ILI9488 offset_rotation=3 for the native 320x480 GT911 axes.
+
+    const int16_t rawX = _x;
+
+    _x = TFT_WIDTH - 1 - _y;
+    _y = rawX;
+#endif
+
     _touched = true;
 
     if (_x < 0)

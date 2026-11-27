@@ -2,13 +2,14 @@
 """Run the actual LVGL styles and touch keyboard on the host, without hardware."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import argparse
 import os
 import re
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-LVGL = ROOT / ".pio/libdeps/crowpanel/lvgl"
+LVGL = Path(os.environ.get("LVGL_SOURCE", ROOT / ".pio/libdeps/crowpanel/lvgl"))
 UI = ROOT / "src/ui/lvgl"
 
 
@@ -17,6 +18,10 @@ def run(command):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--resolution", choices=("800x480", "480x320"), default="800x480")
+    args = parser.parse_args()
+    width, height = map(int, args.resolution.split("x"))
     if not LVGL.is_dir():
         raise SystemExit("Install project dependencies first: make setup")
     with tempfile.TemporaryDirectory(prefix="crowspeak-ui-") as temporary:
@@ -43,11 +48,13 @@ def main():
             end = screen.index("\n}", start) + 2
             methods.append(screen[start:end])
         (build / "peer_screen_lifecycle.inc").write_text("\n\n".join(methods))
-        flags = ["-O0", "-g", "-DLV_CONF_INCLUDE_SIMPLE", "-I" + str(build),
+        flags = [f"-DDISPLAY_WIDTH={width}", f"-DDISPLAY_HEIGHT={height}", "-O0", "-g", "-DLV_CONF_INCLUDE_SIMPLE", "-I" + str(build),
                  "-I" + str(LVGL), "-I" + str(UI), "-I" + str(ROOT / "src/core"), "-I" + str(ROOT / "src/boards/crowpanel")]
+        if width == 480:
+            flags.append("-DRSCROWPANEL_35=1")
         sources = list((LVGL / "src").rglob("*.c"))
-        sources += list((UI / "fonts").glob("lv_font_crowpanel_*.c"))
-        sources += [UI / "Style.cpp", UI / "Theme.cpp", UI / "TouchKeyboard.cpp", UI / "LvTabBar.cpp", ROOT / "tools/tests/ui_styles_smoke.cpp", ROOT / "tools/tests/peers_lifecycle_smoke.cpp"]
+        sources += list((UI / "fonts").glob("lv_font_*.c"))
+        sources += [UI / f"Style-{args.resolution}.cpp", UI / "Theme.cpp", UI / "TouchKeyboard.cpp", UI / "LvTabBar.cpp", ROOT / "tools/tests/ui_styles_smoke.cpp", ROOT / "tools/tests/peers_lifecycle_smoke.cpp"]
 
         def compile_source(item):
             index, source = item

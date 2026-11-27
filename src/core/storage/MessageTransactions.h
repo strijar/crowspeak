@@ -69,6 +69,7 @@ class MessageTransactions final : public WriteQueue::Executor {
         uint32_t         counter = 0, revision = 0, used = 0;
         bool             incoming = false;
     };
+
     static_assert(sizeof(Summary) == Budget::ConversationSummaryBytes, "Review summary retention budget");
     static constexpr size_t SummaryCapacity = Budget::conversationSummaryCapacity(WriteQueue::CompactProfile);
     void                    clearSummaries();
@@ -76,11 +77,12 @@ class MessageTransactions final : public WriteQueue::Executor {
     Summary                *findSummary(const uint8_t peer[16]);
     void                    rememberSummary(const ConversationView &, const ConversationSelector &, uint32_t revision);
     void                    checkSummaryMedia();
+
     struct Medium {
         FlashStore *flash = nullptr;
         SDStore    *sd = nullptr;
 
-        bool        isReady() const {
+        bool isReady() const {
             return flash ? flash->isReady() : sd && sd->isReady();
         }
 
@@ -130,7 +132,7 @@ class MessageTransactions final : public WriteQueue::Executor {
     void        markRead(const Request &, Result &);
     void        erase(const Request &, Result &);
     void        eraseRecord(const Request &, Result &);
-    Error       recordDeletion(const RecordKey &, bool &, StoredRecordHeader *= nullptr);
+    Error       recordDeletion(const RecordKey &, bool &, StoredRecordHeader * = nullptr);
     void        read(const Request &, uint8_t *, size_t, Result &);
     void        history(const Request &, uint8_t *, size_t, Result &);
     void        pending(const Request &, uint8_t *, size_t, Result &);
@@ -152,6 +154,7 @@ class MessageTransactions final : public WriteQueue::Executor {
     bool        retainedCopy(const RecordKey &, unsigned medium, MessageDocument &);
     bool        initializeCounter();
     uint32_t    deletedThrough(const uint8_t peer[16], MessageDocument &, uint8_t *markerState = nullptr, Error *markerError = nullptr);
+
     FlashStore *_flash = nullptr;
     SDStore    *_sd = nullptr;
     bool        _external = false, _deferred = false;

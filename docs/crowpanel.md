@@ -1,4 +1,4 @@
-# CrowPanel Advance 5-inch standalone
+# CrowPanel Advance standalone
 
 Target: Elecrow CrowPanel Advance 5-inch **V1.2 or V1.3**, ESP32-S3-WROOM-1-N16R8,
 800×480 ST7262 RGB panel, GT911 touch, and the manufacturer's **SX1262** expansion.
@@ -32,6 +32,35 @@ PCLK39. Pixel clock starts at 16 MHz. I²C uses SDA15/SCL16. GT911 is polled at
 bounded and releases GPIO1 after the reset pulse. Brightness uses the inverted
 V1.2/V1.3 command range 0–245. Battery percentage is unavailable because no
 verified measurement adapter is implemented.
+
+## 3.5-inch variant (480×320)
+
+Select `DEVICE=crowpanel35` for Make or `-e crowpanel35` for PlatformIO.
+It shares the existing SDK, protocol archive and application with the 5-inch
+build. The build selects `Style-480x320.cpp`; `crowpanel` selects
+`Style-800x480.cpp`. The smaller profile uses the existing rsDeck fonts,
+compact keyboard and screen geometry, and square QR codes and avatars.
+
+| SX1262 signal | ESP32 GPIO |
+| --- | --- |
+| SCK / MISO / MOSI | 10 / 9 / 3 |
+| NSS / DIO1 | 0 / 1 |
+| RESET / BUSY | 2 / 46 |
+
+Radio settings and expansion-switch requirements are the same as above.
+The ILI9488 display uses SPI3 at 40 MHz, SCK42, MOSI39, DC41 and CS40,
+with native 320×480 geometry rotated to landscape. Radio uses SPI2, so
+redraws cannot reconfigure its bus. LCD reset is an RC circuit: GPIO2 must
+remain the radio reset (some manufacturer display examples incorrectly use it).
+GPIO38 controls backlight PWM. GT911 uses SDA15/SCL16, INT47 and RESET48;
+its native coordinates are rotated with the display. No `0x30` board-controller
+commands are needed for this variant.
+
+Wiring was checked against the manufacturer's 3.5-inch V1.3 schematic and
+V1.2/V1.3/V1.4 Arduino lessons 03 and 07. No vendor libraries or demo UI
+were imported. Hardware validation is still required: boot, all four touch
+corners, backlight/sleep, QR scanning and LoRa exchange during redraws.
+The 5-inch hardware test results below do not cover the 3.5-inch target.
 
 ## Tested status
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify the packaged CrowPanel image against its actual SDK and protocol inputs."""
 from pathlib import Path
+import argparse
 import hashlib
 import json
 import subprocess
@@ -12,7 +13,10 @@ from release_images import verify_factory
 from patch_crowpanel_wifi import SOURCE_FILES, patched_source
 
 root = Path(__file__).resolve().parents[1]
-build = root / ".pio/build/crowpanel"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--device", choices=("crowpanel", "crowpanel35"), default="crowpanel")
+args = parser.parse_args()
+build = root / ".pio/build" / args.device
 packages = Path(os.environ.get("PLATFORMIO_CORE_DIR", root / ".platformio-core")) / "packages"
 sdk = packages / "framework-arduinoespressif32-libs"
 from check_crowpanel_sdk import verify
@@ -48,10 +52,10 @@ with tempfile.TemporaryDirectory(prefix="crowpanel-boot-") as temp:
                    check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     assert boot.read_bytes() == (build / "bootloader.bin").read_bytes(), "Wrong bootloader"
 
-image = (root / "dist/crowpanel-standalone.bin").read_bytes()
+image = (root / "dist" / f"{args.device}-standalone.bin").read_bytes()
 boot = (build / "bootloader.bin").read_bytes()
 assert image[:len(boot)] == boot, "Packaged bootloader differs from verified bootloader"
-assert image == (build / "crowpanel-standalone-factory.bin").read_bytes(), "Stale package"
+assert image == (build / f"{args.device}-standalone-factory.bin").read_bytes(), "Stale package"
 revision, dirty = source_identity(root)
-verify_factory(image, "crowpanel", "standalone", firmware_version(root, "crowpanel"), revision, dirty, root)
+verify_factory(image, args.device, "standalone", firmware_version(root, args.device), revision, dirty, root)
 print("CrowPanel package: 120 MHz bootloader, SDK WiFi providers, Rust archive, image integrity and partitions PASS")

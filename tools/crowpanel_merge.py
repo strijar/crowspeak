@@ -23,7 +23,7 @@ def merge(source, target, env):
     images.append((0x10000, app))
     command = [env.subst("$PYTHONEXE"), env.subst("$UPLOADER"), "--chip", "esp32s3",
                "merge_bin", "--flash_mode", "dio", "--flash_freq", "80m",
-               "--flash_size", "16MB", "-o", str(build / "crowpanel-standalone-factory.bin")]
+               "--flash_size", "16MB", "-o", str(build / (env.subst("$PIOENV") + "-standalone-factory.bin"))]
     for offset, path in sorted(images):
         command += [hex(offset), str(path)]
     subprocess.run(command, check=True)

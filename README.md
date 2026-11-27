@@ -1,6 +1,6 @@
 # Crowspeak — CrowPanel Reticulum/LXMF messenger
 
-Firmware for **Elecrow CrowPanel Advance 5-inch V1.2/V1.3**, with the SX1262
+Firmware for **Elecrow CrowPanel Advance 5-inch V1.2/V1.3** and **3.5-inch 480×320**, with the SX1262
 expansion module, RGB display and RU/EN touch keyboard. Storage uses internal
 flash; Wi-Fi is available and disabled by default.
 
@@ -32,6 +32,10 @@ Outputs: `dist/crowpanel-standalone.bin` (flash at **0x0**) and
 ```sh
 make flash PORT=/dev/ttyUSB0
 ```
+
+Build the 3.5-inch variant with `make package DEVICE=crowpanel35`.
+Its outputs are `dist/crowpanel35-standalone.bin` and
+`dist/crowpanel35-standalone.zip`; the default `crowpanel` target remains 800×480.
 
 See [CrowPanel hardware, setup and testing](docs/crowpanel.md) and
 [SDK inventory and comparison](docs/sdk.md).

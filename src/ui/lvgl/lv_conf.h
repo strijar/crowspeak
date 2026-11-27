@@ -40,8 +40,8 @@ extern const lv_font_t    lv_font_crowpanel_22;
 
 // Display
 
-#define LV_HOR_RES_MAX 320
-#define LV_VER_RES_MAX 240
+#define LV_HOR_RES_MAX DISPLAY_WIDTH
+#define LV_VER_RES_MAX DISPLAY_HEIGHT
 #define LV_DPI_DEF     130
 
 // Logging (enabled temporarily for debug)
@@ -50,7 +50,7 @@ extern const lv_font_t    lv_font_crowpanel_22;
 #define LV_LOG_LEVEL  LV_LOG_LEVEL_WARN
 #define LV_LOG_PRINTF 1
 
-// Theme — disabled; we use the static Style.cpp property tables.
+// Theme — disabled; we use the static Style-<resolution>.cpp property tables.
 // The default theme's blue focus outline conflicts with our green design.
 
 #define LV_USE_THEME_DEFAULT  0
@@ -63,7 +63,12 @@ extern const lv_font_t    lv_font_crowpanel_22;
 #define LV_FONT_MONTSERRAT_14 0
 #define LV_FONT_MONTSERRAT_16 1
 #define LV_FONT_UNSCII_8      0
-#define LV_FONT_DEFAULT       &lv_font_crowpanel_22
+
+#if DISPLAY_WIDTH == 480
+#define LV_FONT_DEFAULT &lv_font_rsdeck_14
+#else
+#define LV_FONT_DEFAULT &lv_font_crowpanel_22
+#endif
 
 // Widgets — only enable what we actually use
 

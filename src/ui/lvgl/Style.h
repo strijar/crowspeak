@@ -5,8 +5,8 @@
 // Shared immutable property tables. Apply color first, then layout; states use
 // their LVGL selectors. Never mutate/reset these styles.
 // Theme.cpp defines the common color styles and tone arrays for every display.
-// Style.cpp defines the 800x480 geometry and typography; another display replaces
-// that profile, keeping the theme, role names and widget code unchanged.
+// Style-800x480.cpp and Style-480x320.cpp define display-specific geometry and
+// typography. The build selects one profile; themes and widget roles are shared.
 // LVGL 8 does not deduplicate added styles: remove a style before reapplying it
 // to a retained widget. Tone arrays let state updates replace a whole color role.
 

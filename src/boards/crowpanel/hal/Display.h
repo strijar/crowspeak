@@ -1,9 +1,13 @@
 #pragma once
 
 #include <LovyanGFX.hpp>
+#include "config/BoardConfig.h"
+
+#if defined(RSCROWPANEL_35)
+#include "../../crowpanel35/hal/Panel.h"
+#else
 #include <lgfx/v1/platforms/esp32s3/Panel_RGB.hpp>
 #include <lgfx/v1/platforms/esp32s3/Bus_RGB.hpp>
-#include "config/BoardConfig.h"
 #include "RgbBus.h"
 
 class LGFX_Board : public lgfx::LGFX_Device {
@@ -11,7 +15,6 @@ class LGFX_Board : public lgfx::LGFX_Device {
     lgfx::Panel_RGB _panel;
 
   public:
-
     LGFX_Board() {
         auto p = _panel.config();
 
@@ -63,13 +66,15 @@ class LGFX_Board : public lgfx::LGFX_Device {
     }
 };
 
+#endif
+
 class Display {
   public:
-    bool        begin();
-    bool        beginLVGL();
-    void        setBrightness(uint8_t level);
-    void        sleep();
-    void        wakeup();
+    bool begin();
+    bool beginLVGL();
+    void setBrightness(uint8_t level);
+    void sleep();
+    void wakeup();
 
     LGFX_Board &gfx() {
         return _gfx;

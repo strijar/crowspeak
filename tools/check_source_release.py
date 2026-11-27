@@ -20,6 +20,22 @@ def fail(message: str) -> None:
     raise SystemExit(f"source-release contract failed: {message}")
 
 
+def board_config_text(path: Path, seen: set[Path] | None = None) -> str:
+    """Read board-local includes too: variants can share a base configuration."""
+    seen = set() if seen is None else seen
+    path = path.resolve()
+    if path in seen:
+        return ""
+    seen.add(path)
+    text = path.read_text(encoding="utf-8")
+    includes = re.findall(r'^#include "([^"\n]+)"', text, re.M)
+    for include in includes:
+        child = (path.parent / include).resolve()
+        if child.is_relative_to(ROOT / "src/boards") and child.is_file():
+            text += "\n" + board_config_text(child, seen)
+    return text
+
+
 def check_source_checkouts(workflow: str) -> None:
     for job in ("protocol-quality", "prepare-release"):
         section = workflow.split(f"\n  {job}:", 1)[1]
@@ -152,9 +168,7 @@ def main() -> int:
         fail("normal builds must check the generated product version")
 
     for board in BOARDS:
-        config = (ROOT / f"src/boards/{board}/config/BoardConfig.h").read_text(
-            encoding="utf-8"
-        )
+        config = board_config_text(ROOT / f"src/boards/{board}/config/BoardConfig.h")
         if not re.search(r'^#define\s+BOARD_RELEASE_REPO\s+"ratspeak/ratspeak-handheld"$', config, re.M):
             fail(f"{board} does not use the unified release repository")
 
