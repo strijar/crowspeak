@@ -33,7 +33,7 @@ void LvBootScreen::createUI(lv_obj_t *parent) {
     lv_obj_add_style(_lblTitle, Style::textAccent, 0);
 
     lv_label_set_long_mode(_lblTitle, LV_LABEL_LONG_DOT);
-    lv_label_set_text(_lblTitle, "RATSPEAK");
+    lv_label_set_text(_lblTitle, "CROWSPEAK");
 
     _bar = lv_bar_create(parent);
     lv_obj_add_style(_bar, Style::bootProgress, 0);

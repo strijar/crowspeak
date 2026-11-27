@@ -302,7 +302,7 @@ void LvStatusBar::refreshIndicators() {
     const bool txFlash = _announceFlashEnd > 0 && millis() < _announceFlashEnd;
 
     lv_label_set_recolor(_lblLinks, false);
-    lv_label_set_text_static(_lblLinks, "Ratspeak.org");
+    lv_label_set_text_static(_lblLinks, "CrowSpeak");
 
     for (auto *tone : Style::textTones)
         lv_obj_remove_style(_lblLinks, tone, 0);

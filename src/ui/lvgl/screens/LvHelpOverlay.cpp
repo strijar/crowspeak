@@ -43,7 +43,7 @@ void LvHelpOverlay::create() {
     lv_obj_add_style(headerCaption, Style::textSecondary, 0);
 
     lv_label_set_long_mode(headerCaption, LV_LABEL_LONG_DOT);
-    lv_label_set_text(headerCaption, "Ratspeak.org");
+    lv_label_set_text(headerCaption, "CrowSpeak");
 
     lv_obj_t *row4 = lv_obj_create(_overlay);
 

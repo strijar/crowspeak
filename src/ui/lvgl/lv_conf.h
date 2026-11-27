@@ -51,7 +51,7 @@ extern const lv_font_t    lv_font_crowpanel_22;
 #define LV_LOG_PRINTF 1
 
 // Theme — disabled; we use the static Style-<resolution>.cpp property tables.
-// The default theme's blue focus outline conflicts with our green design.
+// The default theme's blue focus outline conflicts with our amber highlights.
 
 #define LV_USE_THEME_DEFAULT  0
 #define LV_THEME_DEFAULT_DARK 0

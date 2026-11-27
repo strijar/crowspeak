@@ -6,7 +6,7 @@
 
 namespace handheld {
 
-inline constexpr char   DEVICE_NAME_PREFIX[] = "Ratspeak.org-";
+inline constexpr char   DEVICE_NAME_PREFIX[] = "crownpanel-";
 inline constexpr size_t DEVICE_NAME_FALLBACK_SIZE = sizeof(DEVICE_NAME_PREFIX) + 3;
 
 // Derive the same default label for Home and announcements from the active

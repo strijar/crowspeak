@@ -1539,28 +1539,6 @@ void LvSettingsScreen::refreshUI() {
 
     pollPropagationUI();
 
-    FirmwareCheckState fwState = _fwCheckState.load(std::memory_order_acquire);
-
-    if (!firmwareCheckRunning() && fwState != FirmwareCheckState::IDLE && fwState != FirmwareCheckState::RUNNING) {
-        if (_ui && _fwResultGeneration == _fwViewGeneration) {
-            if (fwState == FirmwareCheckState::AVAILABLE) {
-                char msg[64];
-
-                snprintf(msg, sizeof(msg), "v%s available at ratspeak.org", _fwCheckVersion);
-                _ui->lvStatusBar().showToast(msg, 5000);
-            } else if (fwState == FirmwareCheckState::CURRENT) {
-                _ui->lvStatusBar().showToast("Firmware is current", 2000);
-            } else {
-                _ui->lvStatusBar().showToast("Couldn't fetch firmware", 2000);
-            }
-        }
-
-        _fwCheckState = FirmwareCheckState::IDLE;
-
-        if (_view == SettingsView::ITEM_LIST)
-            rebuildItemList();
-    }
-
     if (_service && !_service->settingsPending() && !_editing && !_textEditing && !_freqEditing &&
         _lastIdentityRevision != _service->identityRevision()) {
         _lastIdentityRevision = _service->identityRevision();
